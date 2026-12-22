@@ -40,7 +40,15 @@ http.createServer(async (req,res)=>{
       ['How many for Ghost?',{intent:'BATTER_RUNS',player:'Ghost'}],
       ['Winner?',{intent:'WINNER'}],['Tomorrow?',{intent:'SCORE',gameId:1000}]
     ])
-    content = JSON.stringify(choices.get(text) ?? {intent:'UNKNOWN'})
+    const {question,facts}=JSON.parse(text)
+    if (!facts?.score || !facts.rate || /password|token|email|commentaryStatus/i.test(text)) return fail(400)
+    if (question==='How has the momentum changed?' && facts.recent) {
+      content=JSON.stringify({intent:'ANALYSIS',analysis:'The recent spell helps explain the scoring pressure.',evidence:['score','recent']})
+    } else if (question==='Describe the powerplay' && facts.i1_powerplay) {
+      content=JSON.stringify({intent:'FACTS',evidence:['i1_powerplay']})
+    } else if (question==='Analyse the innings') {
+      content=JSON.stringify({intent:'ANALYSIS',analysis:'Goa hit 999 runs.',evidence:['score']})
+    } else content=JSON.stringify(choices.get(question) ?? {intent:'UNKNOWN'})
   }
   res.setHeader('Content-Type','application/json')
   res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',content}}]}))

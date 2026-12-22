@@ -25,9 +25,30 @@ class QuotaTest {
         try {
             assertThrows(Provider.QuotaExceeded.class,()->provider.commentary(1,List.of("Dot ball.")));
             assertTrue(provider.cooldownSeconds()>=178);
-            assertThrows(Provider.QuotaExceeded.class,()->provider.classify("Score?"));
+            assertThrows(Provider.QuotaExceeded.class,()->provider.ask("Score?",java.util.Map.of()));
             assertThrows(Provider.QuotaExceeded.class,()->provider.moderate("Hello"));
             assertEquals(1,hits.get());
+        } finally { provider.close(); server.stop(0); }
+    }
+
+    @Test void askDoesNotRetryProviderErrorsOrSpendAgainOnRateLimit() throws Exception {
+        var hits = new AtomicInteger();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/chat/completions",exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(hits.incrementAndGet()==1 ? 503 : 429,-1);
+            exchange.close();
+        });
+        server.start();
+        var provider = new ChatCompletionsProvider(new ObjectMapper(),
+            "http://127.0.0.1:"+server.getAddress().getPort(),"test","test");
+        try {
+            var facts = java.util.Map.of("score","Goa are 10/1.");
+            assertThrows(Provider.Unavailable.class,()->provider.ask("Why?",facts));
+            assertEquals(1,hits.get());
+            assertThrows(Provider.QuotaExceeded.class,()->provider.ask("Why?",facts));
+            assertThrows(Provider.QuotaExceeded.class,()->provider.ask("Again?",facts));
+            assertEquals(2,hits.get());
         } finally { provider.close(); server.stop(0); }
     }
 

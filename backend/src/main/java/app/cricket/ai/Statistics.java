@@ -31,6 +31,7 @@ class Statistics {
         String intent = obj.get("intent").textValue();
         int innings = state.innings();
         if (obj.has("innings")) {
+            if (intent.equals("WIN_OUTLOOK")) return null;
             if (!obj.get("innings").isInt()) return null;
             innings = obj.get("innings").intValue();
             if (innings<1 || innings>state.innings()) return null;
@@ -44,13 +45,56 @@ class Statistics {
         return new Request(intent,innings,name);
     }
 
-    String answer(JsonNode obj, String question) {
-        State state = engine.current();
+    State snapshot() { return engine.current(); }
+
+    MatchContext context(State state) {
+        var scope = where("matchId").is(state.id()).and("gameId").is(state.gameId())
+            .and("seq").lte(state.lastSeq());
+        return MatchContext.build(state,db.find(query(scope).with(Sort.by("seq")),Ball.class));
+    }
+
+    String answer(JsonNode obj, String question, State state) {
         Request r = validate(obj,question,state);
         if (r==null) return UNKNOWN;
         var criteria = where("matchId").is(state.id()).and("gameId").is(state.gameId())
-            .and("innings").is(r.innings()).and("seq").lte(state.lastSeq());
+            .and("seq").lte(state.lastSeq());
+        if (r.intent().equals("WIN_OUTLOOK")) return outlook(state);
+        if (r.intent().equals("BEST_BOWLER") && !obj.has("innings"))
+            return bowling(db.find(query(criteria),Ball.class),"this match");
+        criteria.and("innings").is(r.innings());
         return format(r,state,db.find(query(criteria).with(Sort.by("seq")),Ball.class));
+    }
+
+    private State forecastState;
+    private String forecast;
+    private synchronized String outlook(State state) {
+        if (!state.equals(forecastState)) {
+            forecast = WinOutlook.estimate(state);
+            forecastState = state;
+        }
+        return forecast;
+    }
+
+    static String bowling(List<Ball> balls,String scope) {
+        if (balls.isEmpty()) return "No deliveries yet in "+scope+".";
+        record Figures(String name,int wickets,int runs,int legal) {}
+        var figures = new HashMap<String,Figures>();
+        for (Ball b : balls) {
+            var f = figures.getOrDefault(b.bowlerId(),new Figures(b.bowler(),0,0,0));
+            figures.put(b.bowlerId(),new Figures(f.name(),f.wickets()+(b.isWicket()?1:0),
+                f.runs()+b.runs()+b.extras(),f.legal()+(b.isLegal()?1:0)));
+        }
+        // Compare economy without rounding. Extras count as runs, never legal balls.
+        var ranked = figures.values().stream().filter(f -> f.legal()>0)
+            .sorted(Comparator.comparingInt(Figures::wickets).reversed()
+                .thenComparingDouble(f -> (double)f.runs()/f.legal()).thenComparing(Figures::name)).toList();
+        if (ranked.isEmpty()) return "No legal balls yet in "+scope+".";
+        var best = ranked.getFirst();
+        var leaders = ranked.stream().filter(f -> f.wickets()==best.wickets()
+            && f.runs()*best.legal()==best.runs()*f.legal()).map(f -> f.name()+" ("+
+            f.wickets()+" for "+f.runs()+" in "+f.legal()/6+"."+f.legal()%6+" overs)").toList();
+        return (leaders.size()==1?"Best bowler":"Joint best bowlers")+" in "+scope+": "+
+            String.join(" and ",leaders)+". Ranked by wickets, then lowest economy.";
     }
 
     static String format(Request r, State state, List<Ball> balls) {
@@ -59,6 +103,7 @@ class Statistics {
         int runs = last==null ? 0 : last.totalRuns();
         int wickets = last==null ? 0 : last.totalWickets();
         return switch (r.intent()) {
+            case "BEST_BOWLER" -> bowling(balls,r.innings()==1?"the first innings":"the second innings");
             case "SCORE" -> team.name()+" are "+runs+"/"+wickets+".";
             case "WICKETS" -> team.name()+" have lost "+wickets+(wickets==1?" wicket.":" wickets.");
             case "OVERS" -> (last==null?"0.0":last.overs())+" overs bowled.";

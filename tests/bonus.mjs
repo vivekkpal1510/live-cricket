@@ -98,6 +98,14 @@ async function main() {
   assert.deepEqual(observer.chat,['During Redis outage'])
   assert.deepEqual(a.chat,['Hello both hubs','During Redis outage'])
   console.log('Relay outage, chat recovery, six-ball cross-hub replay and live handoff passed')
+  const ask=question=>post(api+'/ask',{question})
+  assert.match((await ask('Score?')).answer,/Goa are/)
+  const analysis=await ask('How has the momentum changed?')
+  assert.match(analysis.answer,/^AI analysis: .*Match facts:/)
+  assert.deepEqual(await ask('How has the momentum changed?'),analysis)
+  assert.match((await ask('Describe the powerplay')).answer,/^AI analysis unavailable. Live facts:/)
+  assert.match((await ask('Who is likely to win?')).answer,/2,000 simulations/)
+  console.log('Quota saver served cached analysis, local fallback and win forecast with a one-call budget')
   const finals=[]
   let phase=1
   while (seq<400) {

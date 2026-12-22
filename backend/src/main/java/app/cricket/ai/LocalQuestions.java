@@ -12,7 +12,7 @@ final class LocalQuestions {
 
     static ObjectNode classify(String question) {
         String q = question.strip().toLowerCase(Locale.ROOT).replace('’','\'')
-            .replaceAll("[?.!]+$","").replaceAll("\\s+"," ")
+            .replaceAll("[?.!]+$","").strip().replaceAll("\\s+"," ")
             .replaceFirst("^(?:show me |tell me |what is |what's |who is |who's |what was |who was )?(?:the )?","");
         var result = JsonNodeFactory.instance.objectNode();
         var innings = Pattern.compile("(?: in| for| of) (?:the )?(first|second|1st|2nd) innings$").matcher(q);
@@ -20,6 +20,12 @@ final class LocalQuestions {
             result.put("innings",innings.group(1).matches("first|1st") ? 1 : 2);
             q = q.substring(0,innings.start());
         }
+        String plain = q.replaceFirst("^(?:which is |who has been |who's been |who has |which team is )(?:the )?","")
+            .replaceFirst(" (?:till now|so far|right now|at the moment|currently|in this match|of the match)$","");
+        if (plain.matches("(?:(?:best|top|leading) (?:bowler|bolwer)|(?:taken |took |has )?(?:the )?most wickets|leading wicket[- ]taker)"))
+            return result.put("intent","BEST_BOWLER");
+        if (!result.has("innings") && plain.matches("(?:most likely to win|likely to win|who will win|which team will win|winning|favou?rite to win|win prediction|win probability|chances of winning)(?: (?:this|the) (?:game|match))?"))
+            return result.put("intent","WIN_OUTLOOK");
         String intent = switch (q) {
             case "score","current score","live score","match score","score now" -> "SCORE";
             case "wickets","how many wickets","how many wickets have fallen" -> "WICKETS";

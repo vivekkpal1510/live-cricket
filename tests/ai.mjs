@@ -27,7 +27,11 @@ async function until(check){
 
 if (process.argv[2]==='outage') {
   assert.equal((await simulate()).seq,4)
-  await ask('Score?',503)
+  assert.match((await ask('Score?')).answer,/Goa are/)
+  assert.match((await ask('How has the momentum changed?')).answer,/AI analysis unavailable.*Goa are/)
+  await ask('Unrecognised question?',503)
+  assert.match((await ask('which is best bolwer till now ?')).answer,/Best bowler|No legal balls/)
+  assert.match((await ask('who is likely to win ??')).answer,/2,000 simulations.*Goa.*Delhi.*tie/)
   await wait(800)
   assert.equal((await history())[3].commentary,undefined)
 } else if (process.argv[2]==='restart') {
@@ -52,6 +56,10 @@ if (process.argv[2]==='outage') {
     assert.equal((await history())[0].commentary,undefined)
     for (const question of ['Invent a score','Player?','How many for Ghost?','Winner?','Tomorrow?'])
       assert.deepEqual(await ask(question),{answer:'I can’t answer that from the recorded match data.'})
+    const analysis=await ask('How has the momentum changed?')
+    assert.match(analysis.answer,/^AI analysis: The recent spell.*Match facts: Goa are .*latest/)
+    assert.match((await ask('Describe the powerplay')).answer,/Goa powerplay/)
+    assert.equal((await ask('Analyse the innings')).answer,'Match facts: Goa are '+ball.totalRuns+'/'+ball.totalWickets+' after '+ball.overs+' overs against Delhi.')
     await until(()=>events.filter(e=>e.type==='commentary').length>=3)
     const lines=events.filter(e=>e.type==='commentary')
     assert.equal(lines.length,3)

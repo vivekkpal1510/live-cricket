@@ -24,7 +24,7 @@ public class Simulator {
         this.random = random;
     }
 
-    static Outcome choose(RandomGenerator random) {
+    public static Outcome choose(RandomGenerator random) {
         int roll = random.nextInt(100);
         if (roll < 30) return DOT;
         if (roll < 62) return SINGLE;

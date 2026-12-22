@@ -43,6 +43,43 @@ class StatisticsTest {
         assertTrue(answer("LATEST_DELIVERY").contains("6 runs"));
     }
 
+    @Test void bowlingLeaders() {
+        assertEquals("BEST_BOWLER",LocalQuestions.classify("which is best bolwer till now ?").path("intent").asText());
+        assertEquals(1,LocalQuestions.classify("Who is the best bowler in the first innings?").path("innings").asInt());
+        assertTrue(answer("BEST_BOWLER").contains("No deliveries"));
+        bowl(WIDE,NO_BALL);
+        assertTrue(answer("BEST_BOWLER").contains("No legal balls"));
+        bowl(WICKET,DOT,DOT,DOT,DOT,DOT);
+        assertTrue(answer("BEST_BOWLER").contains("Dev (1 for 2 in 1.0 overs)"));
+        bowl(WICKET,TWO,DOT,DOT,DOT,DOT);
+        assertTrue(answer("BEST_BOWLER").contains("Anu (1 for 2 in 1.0 overs) and Dev"));
+        bowl(WICKET,DOT,DOT);
+        assertTrue(answer("BEST_BOWLER").startsWith("Best bowler in the first innings: Zoya"));
+        bowl(WICKET);
+        assertTrue(answer("BEST_BOWLER").contains("Zoya (2 for 0 in 0.4 overs)"));
+    }
+
+    @Test void outlookUsesLiveStateAndIsRepeatable() {
+        for (String question : List.of("who is likely to win ??","Who will win this match?","Which team is winning?"))
+            assertEquals("WIN_OUTLOOK",LocalQuestions.classify(question).path("intent").asText());
+        assertNull(LocalQuestions.classify("Who will win tomorrow?"));
+        var first = WinOutlook.estimate(state);
+        assertEquals(first,WinOutlook.estimate(state));
+        assertTrue(first.contains("2,000 simulations"));
+        var values = java.util.regex.Pattern.compile("([0-9]+[.][0-9]+)%").matcher(first)
+            .results().mapToDouble(m -> Double.parseDouble(m.group(1))).toArray();
+        assertEquals(3,values.length);
+        assertEquals(100.0,Arrays.stream(values).sum(),0.00001);
+        bowl(SIX);
+        for (int i=0;i<10;i++) bowl(WICKET);
+        assertTrue(WinOutlook.estimate(state).startsWith("Delhi are favoured."));
+        for (int i=0;i<119;i++) bowl(DOT);
+        var last = WinOutlook.estimate(state);
+        assertTrue(last.startsWith("Goa are favoured."));
+        assertTrue(last.contains("19.5 overs"));
+        assertTrue(last.contains("tie"));
+    }
+
     @Test void chase() {
         bowl(FOUR);
         for (int i=0;i<10;i++) bowl(WICKET);

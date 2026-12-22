@@ -1,0 +1,62 @@
+{
+  "environment": "Local Docker Compose with isolated mock provider. Times in milliseconds.",
+  "backendPassed": 37,
+  "frontendPassed": 16,
+  "contractPassed": 4,
+  "integrationPassed": [
+    "ai",
+    "chat",
+    "settlement",
+    "acceptance",
+    "browser",
+    "https",
+    "bonus",
+    "https-standard"
+  ],
+  "loadTests": {
+    "standard": {
+      "commentaryPairs": 5000,
+      "chatPairs": 150,
+      "minBoards": 17,
+      "maxBoards": 17,
+      "start": "2026-12-22T13:19:43.995Z",
+      "finish": "2026-12-22T13:23:56.012Z",
+      "origin": "https://127.0.0.1:13454",
+      "clients": 50,
+      "from": 2,
+      "through": 102,
+      "pairs": 5000,
+      "offset": -1.25,
+      "uncertainty": 4.75,
+      "min": 3.75,
+      "p50": 10.75,
+      "p95": 17.75,
+      "p99": 18.75,
+      "max": 19.75,
+      "maxGap": 2506,
+      "errors": []
+    },
+    "bonus": {
+      "commentaryPairs": 5000,
+      "chatPairs": 150,
+      "minBoards": 16,
+      "maxBoards": 16,
+      "start": "2026-12-22T13:18:42.022Z",
+      "finish": "2026-12-22T13:22:51.719Z",
+      "origin": "https://127.0.0.1:13443",
+      "clients": 50,
+      "from": 4,
+      "through": 104,
+      "pairs": 5000,
+      "offset": -1.5,
+      "uncertainty": 2.5,
+      "min": 3.5,
+      "p50": 10.5,
+      "p95": 23.5,
+      "p99": 32.5,
+      "max": 41.5,
+      "maxGap": 2506,
+      "errors": []
+    }
+  }
+}

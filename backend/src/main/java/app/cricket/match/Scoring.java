@@ -12,6 +12,8 @@ public final class Scoring {
     public enum Outcome {
         DOT(0), SINGLE(1), TWO(2), THREE(3), FOUR(4), SIX(6), WICKET(0), WIDE(0), NO_BALL(0);
         final int runs;
+        public boolean legal() { return this != WIDE && this != NO_BALL; }
+        public int total() { return runs + (legal() ? 0 : 1); }
         Outcome(int runs) { this.runs = runs; }
     }
 
@@ -93,7 +95,7 @@ public final class Scoring {
         boolean wicket = outcome == Outcome.WICKET;
         int legal = s.legalBalls + (extra == null ? 1 : 0);
         int wickets = s.wickets + (wicket ? 1 : 0);
-        int runs = s.runs + outcome.runs + extras;
+        int runs = s.runs + outcome.total();
         int overRuns = s.overRuns + outcome.runs + extras;
         long seq = s.lastSeq + 1;
         boolean endOver = extra == null && legal % 6 == 0;

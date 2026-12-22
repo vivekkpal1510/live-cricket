@@ -12,7 +12,7 @@ public interface Provider {
     default long cooldownSeconds() { return 0; }
 
     boolean configured();
-    com.fasterxml.jackson.databind.JsonNode classify(String question);
+    com.fasterxml.jackson.databind.JsonNode ask(String question, java.util.Map<String,String> facts);
     String commentary(long seq, java.util.List<String> lines);
     java.util.List<String> summarize(java.util.List<java.util.List<String>> options);
     Decision moderate(String text);

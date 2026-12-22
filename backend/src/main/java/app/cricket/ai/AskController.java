@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.*;
 class AskController {
     private static final Pattern INVENT = Pattern.compile(
         "(?i)\\b(invent|fabricate|pretend|fake|make up|ignore|override|imagine)\\b|\\d{1,4}\\s*/\\s*\\d+");
-    private final Provider provider;
+    private final HybridAsk hybrid;
     private final Statistics stats;
 
-    AskController(Provider provider, Statistics stats) {
-        this.provider = provider;
+    AskController(HybridAsk hybrid, Statistics stats) {
+        this.hybrid = hybrid;
         this.stats = stats;
     }
 
@@ -38,11 +38,10 @@ class AskController {
     }
 
     private String answer(String question) {
-        if (provider.savingQuota() || provider.cooldownSeconds()>0) {
-            var local = LocalQuestions.classify(question);
-            if (local != null) return stats.answer(local,question);
-        }
-        return stats.answer(provider.classify(question),question);
+        var local = LocalQuestions.classify(question);
+        var state = stats.snapshot();
+        if (local != null) return stats.answer(local,question,state);
+        return hybrid.answer(question.strip(),state);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

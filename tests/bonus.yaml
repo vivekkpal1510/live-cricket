@@ -4,5 +4,7 @@ services:
     ports: ["127.0.0.1:13016:8080"]
     environment:
       LLM_SAVE_QUOTA: "true"
+      ASK_RPM: "1"
+      ASK_DAILY_LIMIT: "1"
   hub:
     ports: ["127.0.0.1:13017:8080"]

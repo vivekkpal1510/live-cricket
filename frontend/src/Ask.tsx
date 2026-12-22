@@ -28,7 +28,7 @@ export function Ask({session,signIn,live}:Viewer & {live:boolean}) {
   }
   return <section className="panel ask">
     <h2>Ask about the match</h2>
-    <p>Ask about the current innings or specify the first innings. Answers reflect the score when you ask.</p>
+    <p>Ask for a score, the best bowler or a win forecast. Try “How has the momentum changed?” for AI analysis. Open questions send your question and match facts to the AI provider. Keep personal details out.</p>
     {session ? <form onSubmit={submit}>
       <label htmlFor="question">Your question</label>
       <input id="question" placeholder="Who is the top scorer?" maxLength={500}
