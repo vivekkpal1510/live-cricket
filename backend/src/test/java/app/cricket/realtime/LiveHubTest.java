@@ -54,10 +54,14 @@ class LiveHubTest {
         final CountDownLatch gate;
 
         Reader(String id, long since, boolean blocked) throws Exception {
+            this(id,since,blocked,null);
+        }
+
+        Reader(String id,long since,boolean blocked,java.net.InetSocketAddress peer) throws Exception {
             gate = new CountDownLatch(blocked ? 1 : 0);
             when(socket.getId()).thenReturn(id);
             when(socket.isOpen()).thenReturn(true);
-            when(socket.getAttributes()).thenReturn(Map.of("since",since));
+            when(socket.getAttributes()).thenReturn(Map.of("since",since,"peer",peer==null?id:peer.getHostString()));
             doAnswer(call -> {
                 TextMessage message = call.getArgument(0);
                 writing.countDown();
@@ -122,6 +126,54 @@ class LiveHubTest {
         when(engine.current()).thenReturn(states.get(2));
         fan.expect(2);
         assertTrue(fan.received.isEmpty());
+    }
+
+    @Test void liveFramesAreSharedAndOrderedEvenForClientsBehindOneAddress() throws Exception {
+        var clients = new ArrayList<Reader>();
+        var peer = new java.net.InetSocketAddress("127.0.0.1",1234);
+        for (int i=0;i<50;i++) clients.add(new Reader("shared-"+i,0,false,peer));
+        hub.dispatch(rows.getFirst());
+        hub.dispatch(rows.get(1));
+        for (Reader fan : clients) {
+            fan.expect(1);
+            fan.expect(2);
+            assertEquals(1L,fan.refreshes.poll(3,SECONDS));
+        }
+        var first = org.mockito.ArgumentCaptor.forClass(TextMessage.class);
+        verify(clients.getFirst().socket,times(3)).sendMessage(first.capture());
+        for (Reader fan : clients) {
+            var ordered = inOrder(fan.socket);
+            for (var frame : first.getAllValues()) ordered.verify(fan.socket).sendMessage(same(frame));
+        }
+        assertEquals(0,LiveHub.spacingNanos(0,1));
+        assertTrue(LiveHub.spacingNanos(1,50)>0);
+        assertEquals(java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(24),LiveHub.spacingNanos(9999,10000));
+    }
+
+    @Test void onlyLiveDeliveriesTriggerBoundedProbesAndMatchingPongStopsThem() throws Exception {
+        hub.deliveryProbes = true;
+        when(engine.current()).thenReturn(states.get(1));
+        var socket = mock(WebSocketSession.class);
+        when(socket.getId()).thenReturn("probe");
+        when(socket.getAttributes()).thenReturn(Map.of("since",0L));
+        when(socket.isOpen()).thenReturn(true);
+        BlockingQueue<WebSocketMessage<?>> sent = new LinkedBlockingQueue<>();
+        doAnswer(call -> { sent.add(call.getArgument(0)); return null; }).when(socket).sendMessage(any());
+        hub.afterConnectionEstablished(socket);
+        assertInstanceOf(TextMessage.class,sent.poll(1,SECONDS));
+        assertInstanceOf(TextMessage.class,sent.poll(1,SECONDS));
+        assertNull(sent.poll(150,java.util.concurrent.TimeUnit.MILLISECONDS));
+        hub.dispatch(rows.get(1));
+        assertInstanceOf(TextMessage.class,sent.poll(1,SECONDS));
+        var first = assertInstanceOf(PingMessage.class,sent.poll(1,SECONDS));
+        assertEquals(2L,first.getPayload().getLong(0));
+        hub.handlePongMessage(socket,new PongMessage(first.getPayload()));
+        assertNull(sent.poll(250,java.util.concurrent.TimeUnit.MILLISECONDS));
+        hub.dispatch(rows.get(2));
+        assertInstanceOf(TextMessage.class,sent.poll(1,SECONDS));
+        hub.handlePongMessage(socket,new PongMessage(first.getPayload()));
+        for (int i=0;i<3;i++) assertInstanceOf(PingMessage.class,sent.poll(1,SECONDS));
+        assertNull(sent.poll(150,java.util.concurrent.TimeUnit.MILLISECONDS));
     }
 
     @Test void slowWriterIsClosedWithoutHoldingUpHealthyFan() throws Exception {

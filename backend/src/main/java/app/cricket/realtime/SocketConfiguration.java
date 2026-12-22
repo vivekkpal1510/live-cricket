@@ -50,6 +50,10 @@ class SocketConfiguration implements WebSocketConfigurer, HandshakeInterceptor {
             if (since > engine.current().lastSeq()) {
                 return reject(response, HttpStatus.BAD_REQUEST, "CURSOR_AHEAD", "Refresh the match snapshot.");
             }
+            // Capture the HTTP peer before upgrade. Nginx overwrites X-Forwarded-For
+            // and Spring resolves the forwarded address in the HTTPS layout.
+            var peer = request.getRemoteAddress();
+            if (peer!=null) attributes.put("peer",peer.getHostString());
             attributes.put("since", since);
             return true;
         } catch (NumberFormatException invalid) {

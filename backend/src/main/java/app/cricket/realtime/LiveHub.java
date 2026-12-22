@@ -7,7 +7,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -28,6 +32,9 @@ public class LiveHub extends TextWebSocketHandler {
     private Thread chatDispatcher;
     private long dispatched;
     private boolean rankingDirty;
+
+    @org.springframework.beans.factory.annotation.Value("${WS_DELIVERY_PROBES:true}")
+    boolean deliveryProbes;
 
     LiveHub(MatchEngine engine, BallQueue queue, ObjectMapper json, ChatQueue chat) {
         this.chat = chat;
@@ -105,10 +112,43 @@ public class LiveHub extends TextWebSocketHandler {
         }
     }
 
-    private void broadcast(Ball ball) {
+    // A ball and its optional transition are identical for every recipient.
+    // Both TextMessages have immutable String payloads, shared by all writers.
+    private record Frames(long seq, TextMessage ball, TextMessage transition) {}
+    private record Delivery(Frames frames, long dueNanos) {}
+
+    private Frames encode(Ball ball) throws IOException {
+        var frame = new TextMessage(json.writeValueAsString(ball));
+        var transition = ball.updatedGameId()==null ? null :
+            new TextMessage(json.writeValueAsString(Map.of("type","match_updated",
+                "matchId",ball.matchId(),"gameId",ball.updatedGameId(),"lastSeq",ball.seq())));
+        return new Frames(ball.seq(),frame,transition);
+    }
+
+    // Avoid a burst of simultaneous TCP writes into one shared downstream link.
+    // The first socket per address gets no delay. Deadlines are absolute, so
+    // a busy writer never accumulates a delay per queued ball or during replay.
+    static long spacingNanos(int index, int size) {
+        if (size<=1) return 0;
+        return Math.min(TimeUnit.MILLISECONDS.toNanos(1L)*index,
+            TimeUnit.MILLISECONDS.toNanos(24L)*index/(size-1));
+    }
+
+    private void broadcast(Ball ball) throws IOException {
         if (ball.commentary()!=null) ball=ball.live(ball.updatedGameId(),ball.overClosed());
-        for (Fan fan : fans.values()) {
-            if (!fan.pending.offer(ball)) fan.disconnect();
+        if (!fans.isEmpty()) {
+            Frames frames = encode(ball);
+            long start = System.nanoTime();
+            var groups = new HashMap<String,ArrayList<Fan>>();
+            for (Fan fan : fans.values())
+                groups.computeIfAbsent(fan.peer,ignored -> new ArrayList<>(1)).add(fan);
+            for (var group : groups.values()) {
+                for (int i=0;i<group.size();i++) {
+                    Fan fan = group.get(i);
+                    var delivery = new Delivery(frames,start+spacingNanos(i,group.size()));
+                    if (!fan.pending.offer(delivery)) fan.disconnect();
+                }
+            }
         }
         dispatched = ball.seq();
         if (Boolean.TRUE.equals(ball.overClosed())) rankingDirty = true;
@@ -119,6 +159,16 @@ public class LiveHub extends TextWebSocketHandler {
         Fan fan = new Fan(socket, (long) socket.getAttributes().get("since"));
         fans.put(socket.getId(), fan);
         fan.writer.start();
+    }
+
+    @Override
+    protected void handlePongMessage(WebSocketSession socket, PongMessage pong) {
+        Fan fan = fans.get(socket.getId());
+        ByteBuffer payload = pong.getPayload().asReadOnlyBuffer();
+        if (fan!=null && payload.remaining()==Long.BYTES) {
+            long seq = payload.getLong();
+            if (seq==fan.probing) fan.acknowledged=seq;
+        }
     }
 
     @Override
@@ -142,9 +192,29 @@ public class LiveHub extends TextWebSocketHandler {
 
     private final class Fan {
         final WebSocketSession socket;
+        final String peer;
         final ArrayBlockingQueue<Object> pending = new ArrayBlockingQueue<>(64);
         final Thread writer;
         long cursor;
+        volatile long probing, acknowledged;
+        long sentAt;
+        int probes;
+
+        // A sparse stream can leave a lost TCP segment waiting for a full timeout.
+        // Send small control frames so a receiver can signal gaps. The same writer
+        // handles all frames, prioritizes queued data and stops after the first pong.
+        Object nextItem() throws InterruptedException, IOException {
+            while (probing!=0 && acknowledged!=probing && probes<3) {
+                long due = sentAt+TimeUnit.MILLISECONDS.toNanos(50L+75L*probes);
+                Object item = pending.poll(Math.max(0,due-System.nanoTime()),TimeUnit.NANOSECONDS);
+                if (item!=null) return item;
+                if (acknowledged==probing) break;
+                if (System.nanoTime()-sentAt>TimeUnit.MILLISECONDS.toNanos(300)) break;
+                socket.sendMessage(new PingMessage(ByteBuffer.allocate(Long.BYTES).putLong(probing).flip()));
+                probes++;
+            }
+            return pending.take();
+        }
         final java.util.LinkedHashSet<Long> shown = new java.util.LinkedHashSet<>();
 
         void summary(Summary summary) throws IOException {
@@ -155,6 +225,7 @@ public class LiveHub extends TextWebSocketHandler {
 
         Fan(WebSocketSession socket, long since) {
             this.socket = socket;
+            peer = (String) socket.getAttributes().getOrDefault("peer",socket.getId());
             this.cursor = since;
             writer = Thread.ofVirtual().name("fan-" + socket.getId()).unstarted(this::write);
         }
@@ -166,7 +237,7 @@ public class LiveHub extends TextWebSocketHandler {
                 Replay.range(engine, cursor, engine.current().lastSeq(), this::send);
                 for (var recent:engine.recentSummaries(cursor)) summary(recent);
                 while (!Thread.currentThread().isInterrupted()) {
-                    Object item = pending.take();
+                    Object item = nextItem();
                     if (item instanceof Summary finished) {
                         summary(finished);
                         continue;
@@ -175,10 +246,20 @@ public class LiveHub extends TextWebSocketHandler {
                         socket.sendMessage(frame);
                         continue;
                     }
-                    Ball next = (Ball) item;
-                    if (next.seq() <= cursor) continue;
-                    Replay.range(engine, cursor, next.seq() - 1, this::send);
-                    send(next);
+                    Delivery next = (Delivery) item;
+                    Frames frames = next.frames();
+                    if (frames.seq() <= cursor) continue;
+                    Replay.range(engine, cursor, frames.seq() - 1, this::send);
+                    long wait = next.dueNanos()-System.nanoTime();
+                    if (wait>0) TimeUnit.NANOSECONDS.sleep(wait);
+                    send(frames);
+                    if (deliveryProbes) {
+                        probing = cursor;
+                        probes = 0;
+                        sentAt = System.nanoTime();
+                    }
+                    long lateMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-next.dueNanos());
+                    if (lateMs>=250) log.warn("Slow WebSocket writer seq={} overdueMs={}",cursor,lateMs);
                 }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
@@ -188,14 +269,14 @@ public class LiveHub extends TextWebSocketHandler {
         }
 
         void send(Ball ball) throws IOException {
+            send(encode(ball));
+        }
+
+        void send(Frames frames) throws IOException {
             if (Thread.currentThread().isInterrupted() || !socket.isOpen()) throw new IOException("Closed");
-            socket.sendMessage(new TextMessage(json.writeValueAsString(ball)));
-            cursor = ball.seq();
-            if (ball.updatedGameId() != null) {
-                socket.sendMessage(new TextMessage(json.writeValueAsString(Map.of(
-                    "type", "match_updated", "matchId", ball.matchId(),
-                    "gameId", ball.updatedGameId(), "lastSeq", cursor))));
-            }
+            socket.sendMessage(frames.ball());
+            cursor = frames.seq();
+            if (frames.transition()!=null) socket.sendMessage(frames.transition());
         }
 
         void disconnect() {
