@@ -1,0 +1,1 @@
+{"name":"cricket-contracts","private":true,"type":"module","scripts":{"contract":"node --test","realtime":"node realtime.mjs"},"devDependencies":{"@apidevtools/swagger-parser":"12.1.0","ajv":"8.20.0","ajv-formats":"3.0.1","axe-core":"4.14.1","playwright-core":"1.66.1"}}

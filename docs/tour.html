@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Cricket · Screenshot tour</title>
+<style>
+*{box-sizing:border-box} body{background:#081f1d;color:#fafaf0;font:1rem/1.6 system-ui;margin:auto;max-width:1100px;padding:3vw}
+h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.05em;margin:.35em 0;line-height:1.1}
+p{color:#c1dcd2;max-width:55ch}b,a{color:#cff879}nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.5rem 0}
+button{font:inherit;padding:.55rem .9rem;background:#173d35;border:0;border-radius:2rem;color:white;cursor:pointer}
+button[aria-pressed=true]{background:#cff879;color:#081f1d} :focus-visible{outline:3px solid white;outline-offset:3px}
+article{display:flex;align-items:flex-start;gap:5vw;flex-wrap:wrap}img{max-width:100%;height:auto;border:1px solid #396459;border-radius:1rem}
+section{flex:1;min-width:min(18rem,100%)}h2{margin:.2em 0}small{letter-spacing:.1em}
+</style>
+<main>
+<small><b>/// LIVE CRICKET</b> &nbsp; SCREENSHOT TOUR</small>
+<h1>Follow the match</h1>
+<p>Explore six screenshots from a local test with simulated AI responses. For live scores, start preview.command and <a href="http://127.0.0.1:3000">open the app</a>.</p>
+<nav aria-label="Screenshots"></nav>
+<article><section aria-live="polite"><h2></h2><p></p></section><img alt=""></article>
+</main>
+<script>
+const views=[
+['Feed','mobile-feed','Every delivery counts','A wide adds one run. The next ball keeps the same slot. Delayed commentary appears beneath its own delivery.'],
+['Predictions','mobile-predictions','Call the next over','Choose one of three ranges. The receipt confirms the selection before the first ball locks the over.'],
+['Leaderboard','mobile-leaderboard','Track your points','Rankings appear once a predicted over closes. Exact picks earn 10 points and adjacent picks earn 3.'],
+['Chat','mobile-chat','Join the crowd','Approved messages appear in both browsers. A rejected post stays private and can be edited.'],
+['Ask','mobile-ask','Check the score','The server calculates the answer from stored match data. The model identifies the question.'],
+['Desktop','desktop-feed','Watch on a wider screen','The score stays alongside the match views while you read the feed.']]
+const nav=document.querySelector('nav'), img=document.querySelector('img')
+for(const [label,file,title,detail] of views){
+ const button=document.createElement('button')
+ button.textContent=label
+ button.onclick=()=>{
+   for(const b of nav.children)b.setAttribute('aria-pressed',String(b===button))
+   document.querySelector('h2').textContent=title
+   document.querySelector('section p').textContent=detail
+   img.alt=label+' screenshot. '+detail
+   img.src='screenshots/'+file+'.png'
+ }
+ nav.append(button)
+}
+nav.firstChild.click()
+</script></html>

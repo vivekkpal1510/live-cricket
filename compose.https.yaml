@@ -1,0 +1,24 @@
+# Expose only the TLS listener. Keep the certificate directory outside the checkout.
+services:
+  mongo:
+    restart: unless-stopped
+  backend:
+    restart: unless-stopped
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+  frontend:
+    restart: unless-stopped
+    ports: !override
+      - "${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - "${TLS_DIR:?Set TLS_DIR to an absolute certificate directory}:/etc/nginx/tls:ro"
+    configs:
+      - source: https
+        target: /etc/nginx/secure/https.conf
+configs:
+  https:
+    content: |
+      listen 443 ssl;
+      ssl_certificate /etc/nginx/tls/fullchain.pem;
+      ssl_certificate_key /etc/nginx/tls/privkey.pem;
+      ssl_protocols TLSv1.2 TLSv1.3;

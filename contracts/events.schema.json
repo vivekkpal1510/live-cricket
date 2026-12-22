@@ -1,0 +1,333 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Ball": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ball"
+          ]
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gameId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "innings": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "over": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "ball": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "strikerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "striker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bowlerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bowler": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extras": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extraType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "isLegal": {
+          "type": "boolean"
+        },
+        "isWicket": {
+          "type": "boolean"
+        },
+        "totalRuns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalWickets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legalBalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overs": {
+          "type": "string",
+          "pattern": "^\\d+\\.[0-5]$"
+        },
+        "runRate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "commentary": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "type",
+        "matchId",
+        "gameId",
+        "seq",
+        "innings",
+        "over",
+        "ball",
+        "strikerId",
+        "striker",
+        "bowlerId",
+        "bowler",
+        "runs",
+        "extras",
+        "extraType",
+        "isLegal",
+        "isWicket",
+        "totalRuns",
+        "totalWickets",
+        "legalBalls",
+        "overs",
+        "runRate",
+        "occurredAt"
+      ]
+    },
+    "Commentary": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "commentary"
+          ]
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gameId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ballSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "type",
+        "matchId",
+        "gameId",
+        "ballSeq",
+        "text"
+      ]
+    },
+    "Chat": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "chat"
+          ]
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "$ref": "#/definitions/ChatMessage"
+        }
+      },
+      "required": [
+        "type",
+        "matchId",
+        "message"
+      ]
+    },
+    "Leaderboard": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "leaderboard"
+          ]
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gameId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "leaderboard": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Rank"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "matchId",
+        "gameId",
+        "leaderboard"
+      ]
+    },
+    "MatchUpdated": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "match_updated"
+          ]
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gameId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastSeq": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "matchId",
+        "gameId",
+        "lastSeq"
+      ]
+    },
+    "Rank": {
+      "type": "object",
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rank",
+        "userId",
+        "name",
+        "points"
+      ]
+    },
+    "ChatMessage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "matchId",
+        "userId",
+        "name",
+        "text",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/Ball"
+    },
+    {
+      "$ref": "#/definitions/Commentary"
+    },
+    {
+      "$ref": "#/definitions/Chat"
+    },
+    {
+      "$ref": "#/definitions/Leaderboard"
+    },
+    {
+      "$ref": "#/definitions/MatchUpdated"
+    }
+  ]
+}

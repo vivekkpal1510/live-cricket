@@ -1,0 +1,204 @@
+{
+  "frames": [
+    {
+      "type": "ball",
+      "matchId": "demo",
+      "gameId": 1,
+      "seq": 16,
+      "innings": 1,
+      "over": 3,
+      "ball": 3,
+      "strikerId": "p1",
+      "striker": "Asha",
+      "bowlerId": "p15",
+      "bowler": "Dev",
+      "runs": 4,
+      "extras": 0,
+      "extraType": null,
+      "isLegal": true,
+      "isWicket": false,
+      "totalRuns": 24,
+      "totalWickets": 1,
+      "legalBalls": 15,
+      "overs": "2.3",
+      "runRate": 9.6,
+      "occurredAt": "2026-12-21T10:00:00.000Z"
+    },
+    {
+      "type": "commentary",
+      "matchId": "demo",
+      "gameId": 1,
+      "ballSeq": 16,
+      "text": "Asha hits four off Dev."
+    },
+    {
+      "type": "chat",
+      "matchId": "demo",
+      "message": {
+        "id": "c1",
+        "matchId": "demo",
+        "userId": "u1",
+        "name": "Vivek",
+        "text": "Great shot!",
+        "createdAt": "2026-12-21T10:00:01Z"
+      }
+    },
+    {
+      "type": "leaderboard",
+      "matchId": "demo",
+      "gameId": 1,
+      "leaderboard": [
+        {
+          "rank": 1,
+          "userId": "u1",
+          "name": "Vivek",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "type": "match_updated",
+      "matchId": "demo",
+      "gameId": 1,
+      "lastSeq": 16
+    }
+  ],
+  "Health": {
+    "status": "ok"
+  },
+  "Matches": {
+    "matches": [
+      {
+        "id": "demo",
+        "gameId": 1,
+        "status": "live",
+        "battingTeam": "Goa",
+        "bowlingTeam": "Delhi",
+        "innings": 1,
+        "runs": 24,
+        "wickets": 1,
+        "legalBalls": 15,
+        "overs": "2.3",
+        "runRate": 9.6,
+        "target": null,
+        "lastSeq": 16,
+        "nextPrediction": {
+          "innings": 1,
+          "over": 4
+        }
+      }
+    ]
+  },
+  "Balls": {
+    "balls": [
+      {
+        "type": "ball",
+        "matchId": "demo",
+        "gameId": 1,
+        "seq": 16,
+        "innings": 1,
+        "over": 3,
+        "ball": 3,
+        "strikerId": "p1",
+        "striker": "Asha",
+        "bowlerId": "p15",
+        "bowler": "Dev",
+        "runs": 4,
+        "extras": 0,
+        "extraType": null,
+        "isLegal": true,
+        "isWicket": false,
+        "totalRuns": 24,
+        "totalWickets": 1,
+        "legalBalls": 15,
+        "overs": "2.3",
+        "runRate": 9.6,
+        "occurredAt": "2026-12-21T10:00:00.000Z"
+      }
+    ]
+  },
+  "Receipt": {
+    "prediction": {
+      "id": "pred1",
+      "matchId": "demo",
+      "userId": "u1",
+      "gameId": 1,
+      "innings": 1,
+      "over": 4,
+      "bucket": "6-10",
+      "status": "pending",
+      "points": null
+    }
+  },
+  "Message": {
+    "message": {
+      "id": "c1",
+      "matchId": "demo",
+      "userId": "u1",
+      "name": "Vivek",
+      "text": "Great shot!",
+      "createdAt": "2026-12-21T10:00:01Z"
+    }
+  },
+  "Ranking": {
+    "gameId": 1,
+    "leaderboard": [
+      {
+        "rank": 1,
+        "userId": "u1",
+        "name": "Vivek",
+        "points": 10
+      }
+    ]
+  },
+  "Auth": {
+    "token": "example",
+    "user": {
+      "id": "u1",
+      "email": "fan@example.com",
+      "name": "Vivek",
+      "role": "fan"
+    }
+  },
+  "Answer": {
+    "answer": "24 runs"
+  },
+  "Simulation": {
+    "ball": {
+      "type": "ball",
+      "matchId": "demo",
+      "gameId": 1,
+      "seq": 16,
+      "innings": 1,
+      "over": 3,
+      "ball": 3,
+      "strikerId": "p1",
+      "striker": "Asha",
+      "bowlerId": "p15",
+      "bowler": "Dev",
+      "runs": 4,
+      "extras": 0,
+      "extraType": null,
+      "isLegal": true,
+      "isWicket": false,
+      "totalRuns": 24,
+      "totalWickets": 1,
+      "legalBalls": 15,
+      "overs": "2.3",
+      "runRate": 9.6,
+      "occurredAt": "2026-12-21T10:00:00.000Z"
+    }
+  },
+  "ChatHistory": {
+    "messages": [
+      {
+        "id": "c1",
+        "matchId": "demo",
+        "userId": "u1",
+        "name": "Vivek",
+        "text": "Great shot!",
+        "createdAt": "2026-12-21T10:00:01Z"
+      }
+    ]
+  }
+}

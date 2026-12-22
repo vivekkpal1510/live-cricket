@@ -1,0 +1,7 @@
+target
+**/.env*
+**/*.env
+**/*.pem
+**/*.key
+**/secrets
+**/credentials.json

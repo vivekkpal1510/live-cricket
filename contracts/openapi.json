@@ -1,0 +1,1423 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Live Cricket",
+    "version": "1.0.0",
+    "description": "Native WebSocket /ws?matchId=demo&since=105 sends one Frame per text message. Only balls advance since."
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/signup": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auth"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Signup"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auth"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Matches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/balls": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Exclusive committed sequence cursor",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Balls"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/predictions": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "description": "Fan or admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Predict"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/leaderboard": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ranking"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/chat": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until another attempt is allowed",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "description": "Fan or admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostChat"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "description": "Most recent approved messages in chronological order. Limits above 100 are capped at 100.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/ask": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "description": "Fan or admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/simulate": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "demo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Simulation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "description": "Admin only"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Match": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live"
+            ]
+          },
+          "battingTeam": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bowlingTeam": {
+            "type": "string",
+            "minLength": 1
+          },
+          "innings": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "runs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wickets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legalBalls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overs": {
+            "type": "string",
+            "pattern": "^\\d+\\.[0-5]$"
+          },
+          "runRate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "target": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "lastSeq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nextPrediction": {
+            "type": "object",
+            "properties": {
+              "innings": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "over": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              }
+            },
+            "required": [
+              "innings",
+              "over"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "gameId",
+          "status",
+          "battingTeam",
+          "bowlingTeam",
+          "innings",
+          "runs",
+          "wickets",
+          "legalBalls",
+          "overs",
+          "runRate",
+          "target",
+          "lastSeq",
+          "nextPrediction"
+        ]
+      },
+      "Ball": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ball"
+            ]
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "innings": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "over": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "ball": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "strikerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "striker": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bowlerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bowler": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "extras": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "extraType": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "isLegal": {
+            "type": "boolean"
+          },
+          "isWicket": {
+            "type": "boolean"
+          },
+          "totalRuns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalWickets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legalBalls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overs": {
+            "type": "string",
+            "pattern": "^\\d+\\.[0-5]$"
+          },
+          "runRate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "commentary": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "matchId",
+          "gameId",
+          "seq",
+          "innings",
+          "over",
+          "ball",
+          "strikerId",
+          "striker",
+          "bowlerId",
+          "bowler",
+          "runs",
+          "extras",
+          "extraType",
+          "isLegal",
+          "isWicket",
+          "totalRuns",
+          "totalWickets",
+          "legalBalls",
+          "overs",
+          "runRate",
+          "occurredAt"
+        ]
+      },
+      "Prediction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "innings": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "over": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "0-5",
+              "6-10",
+              "11+"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "scored",
+              "void"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "enum": [
+              0,
+              3,
+              10,
+              null
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "matchId",
+          "gameId",
+          "userId",
+          "innings",
+          "over",
+          "bucket",
+          "status",
+          "points"
+        ]
+      },
+      "Rank": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rank",
+          "userId",
+          "name",
+          "points"
+        ]
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "matchId",
+          "userId",
+          "name",
+          "text",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "Commentary": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "commentary"
+            ]
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ballSeq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "matchId",
+          "gameId",
+          "ballSeq",
+          "text"
+        ]
+      },
+      "Chat": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "chat"
+            ]
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "required": [
+          "type",
+          "matchId",
+          "message"
+        ]
+      },
+      "Leaderboard": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "leaderboard"
+            ]
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "leaderboard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rank"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "matchId",
+          "gameId",
+          "leaderboard"
+        ]
+      },
+      "MatchUpdated": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "match_updated"
+            ]
+          },
+          "matchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lastSeq": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "matchId",
+          "gameId",
+          "lastSeq"
+        ]
+      },
+      "Frame": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Ball"
+          },
+          {
+            "$ref": "#/components/schemas/Commentary"
+          },
+          {
+            "$ref": "#/components/schemas/Chat"
+          },
+          {
+            "$ref": "#/components/schemas/Leaderboard"
+          },
+          {
+            "$ref": "#/components/schemas/MatchUpdated"
+          }
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "Signup": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "Auth": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "fan",
+                  "admin"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "email",
+              "name",
+              "role"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "token",
+          "user"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Matches": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            }
+          }
+        },
+        "required": [
+          "matches"
+        ]
+      },
+      "Balls": {
+        "type": "object",
+        "properties": {
+          "balls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ball"
+            }
+          }
+        },
+        "required": [
+          "balls"
+        ]
+      },
+      "Predict": {
+        "type": "object",
+        "properties": {
+          "innings": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "over": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "0-5",
+              "6-10",
+              "11+",
+              "0–5",
+              "6–10"
+            ]
+          }
+        },
+        "required": [
+          "innings",
+          "over",
+          "bucket"
+        ]
+      },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "prediction": {
+            "$ref": "#/components/schemas/Prediction"
+          }
+        },
+        "required": [
+          "prediction"
+        ]
+      },
+      "Ranking": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "leaderboard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rank"
+            }
+          }
+        },
+        "required": [
+          "gameId",
+          "leaderboard"
+        ]
+      },
+      "PostChat": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "Ask": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "Answer": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "Simulation": {
+        "type": "object",
+        "properties": {
+          "ball": {
+            "$ref": "#/components/schemas/Ball"
+          }
+        },
+        "required": [
+          "ball"
+        ]
+      },
+      "ChatHistory": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# Local configuration and editor backups
+.env
+.env.*
+.env~
+.env-*
+*.env
+*.env.*
+!.env.example
+*.swp
+*.swo
+*.md
+
+# Private keys and local credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials.json
+service-account*.json
+
+# Dependencies, build output and local tooling
+.cache/
+coverage/
+.idea/
+*.iml
+node_modules/
+target/
+dist/
+.DS_Store
+*.log

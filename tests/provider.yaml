@@ -1,0 +1,15 @@
+# Test-only provider on the isolated Compose network. No published ports.
+services:
+  backend:
+    depends_on:
+      mock-provider:
+        condition: service_started
+    environment:
+      LLM_SAVE_QUOTA: "false"
+      LLM_BASE_URL: http://mock-provider:8090/v1
+      LLM_MODEL: automated-test
+      LLM_API_KEY: automated-test
+  mock-provider:
+    build:
+      context: ./tests
+      dockerfile: provider.Dockerfile
