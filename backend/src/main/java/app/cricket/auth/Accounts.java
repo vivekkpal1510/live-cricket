@@ -63,8 +63,12 @@ class Accounts {
         this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
 
+    @org.springframework.beans.factory.annotation.Value("${HUB_ONLY:false}")
+    private boolean hubOnly;
+
     @PostConstruct
     void initialize() {
+        if (hubOnly) return;
         db.indexOps(Account.class).createIndex(new Index().on("email", Sort.Direction.ASC).unique());
         Credentials admin = new Credentials(adminEmail, adminPassword);
         if (!valid(admin)) throw new IllegalStateException("Configure valid ADMIN_EMAIL and ADMIN_PASSWORD");

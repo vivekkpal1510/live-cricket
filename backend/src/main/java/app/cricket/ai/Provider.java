@@ -14,5 +14,6 @@ public interface Provider {
     boolean configured();
     com.fasterxml.jackson.databind.JsonNode classify(String question);
     String commentary(long seq, java.util.List<String> lines);
+    java.util.List<String> summarize(java.util.List<java.util.List<String>> options);
     Decision moderate(String text);
 }

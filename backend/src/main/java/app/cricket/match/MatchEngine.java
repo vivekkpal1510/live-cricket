@@ -42,8 +42,12 @@ public class MatchEngine {
         return new Index().on("matchId", ASC).on("gameId", ASC).on("innings", ASC).on("over", ASC);
     }
 
+    @org.springframework.beans.factory.annotation.Value("${HUB_ONLY:false}")
+    private boolean hubOnly;
+
     @PostConstruct
     void initialize() {
+        if (hubOnly) return;
         // MongoDB already enforces uniqueness of State.id through _id.
         db.indexOps(Ball.class).createIndex(new Index().on("matchId", ASC).on("seq", ASC).unique());
         db.indexOps(Ball.class).createIndex(overIndex());
@@ -68,6 +72,12 @@ public class MatchEngine {
         return predictions.ranking(current().gameId());
     }
 
+    public java.util.List<app.cricket.ai.InningsSummaries.Summary> recentSummaries(long through) {
+        return db.find(query(where("lastSeq").lte(through).and("summary").ne(null))
+            .with(Sort.by(Sort.Direction.DESC,"lastSeq")).limit(2),app.cricket.ai.InningsSummaries.Job.class)
+            .stream().map(app.cricket.ai.InningsSummaries.Job::summary).toList();
+    }
+
     public State current() {
         return Objects.requireNonNull(db.findById("demo", State.class), "Missing demo match");
     }
@@ -83,6 +93,8 @@ public class MatchEngine {
             State previous = current();
             Delivery delivery = apply(previous, outcome, clock.instant().truncatedTo(ChronoUnit.MILLIS));
             db.insert(delivery.ball());
+            if (previous.innings()!=delivery.state().innings())
+                db.insert(app.cricket.ai.InningsSummaries.Job.pending(delivery.ball(),previous.batting().name()));
             db.save(delivery.over());
             db.save(delivery.state());
             predictions.settle(delivery.over(), previous.innings() != delivery.state().innings());

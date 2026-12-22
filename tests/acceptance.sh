@@ -16,8 +16,25 @@ url="http://127.0.0.1:$WEB_PORT"
 trap 'docker compose down -v' EXIT
 docker compose up --build -d --wait --wait-timeout 180
 check_proxy() {
-  curl --retry 5 --retry-connrefused -fsS "$url/" | grep -q '<title>Live Cricket</title>'
-  test "$(curl -fsS "$url/api/health")" = '{"status":"ok"}'
+  # The host port can still reset connections briefly after container startup.
+  for attempt in 1 2 3 4 5 6; do
+    if page=$(curl -fsS --max-time 5 "$url/") &&
+       health=$(curl -fsS --max-time 5 "$url/api/health"); then
+      printf '%s\n' "$page" | grep -q '<title>Live Cricket</title>' || {
+        echo "Unexpected frontend page at $url/" >&2
+        return 1
+      }
+      test "$health" = '{"status":"ok"}' || {
+        echo "Unexpected health response at $url/api/health" >&2
+        return 1
+      }
+      return 0
+    fi
+    if [ "$attempt" -lt 6 ]; then sleep 1; fi
+  done
+  echo "Frontend or API unavailable after six attempts at $url" >&2
+  docker compose ps >&2
+  return 1
 }
 check_proxy
 query() {

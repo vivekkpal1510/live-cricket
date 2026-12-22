@@ -18,6 +18,14 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 @Configuration
 public class SecurityConfiguration {
     @Bean
+    @org.springframework.context.annotation.Profile("hub")
+    @org.springframework.core.annotation.Order(1)
+    SecurityFilterChain socketsOnly(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/**").authorizeHttpRequests(auth -> auth
+            .requestMatchers(HttpMethod.GET,"/api/health").permitAll().anyRequest().denyAll()).build();
+    }
+
+    @Bean
     BCryptPasswordEncoder passwords() { return new BCryptPasswordEncoder(12); }
 
     @Bean

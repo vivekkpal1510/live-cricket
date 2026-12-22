@@ -28,4 +28,5 @@ jobs:
       - run: ./tests/chat.sh
       - run: ./tests/ai.sh
       - run: ./tests/browser.sh
-      - run: ./tests/https.sh
+      - run: ./tests/bonus.sh
+      - run: ./tests/https.sh --bonus

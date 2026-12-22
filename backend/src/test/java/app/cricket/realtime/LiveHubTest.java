@@ -101,6 +101,19 @@ class LiveHubTest {
         assertEquals(1L,fan.refreshes.poll(3,SECONDS));
     }
 
+    @Test void liveGapRepairDoesNotRepeatCompletedCommentary() throws Exception {
+        var saved=json.valueToTree(rows.getFirst());
+        ((com.fasterxml.jackson.databind.node.ObjectNode)saved).put("commentary","A completed line.");
+        rows.set(0,json.treeToValue(saved,Ball.class));
+        assertNotNull(rows.getFirst().commentary());
+        Reader fan=new Reader("recovered",0,false);
+        hub.dispatch(rows.get(1));
+        fan.expect(1);
+        fan.expect(2);
+        verify(fan.socket,never()).sendMessage(argThat(msg->msg.getPayload().toString().contains("commentary")));
+        assertNotNull(rows.getFirst().commentary());
+    }
+
     @Test void periodicReconciliationFindsLostFinalNotification() throws Exception {
         hub.start();
         Reader fan = new Reader("lost",0,false);

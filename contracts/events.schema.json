@@ -311,6 +311,54 @@
         "createdAt"
       ],
       "additionalProperties": false
+    },
+    "InningsSummary": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "innings_summary"
+          ]
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gameId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "innings": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "lastSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "highlights": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "type",
+        "matchId",
+        "gameId",
+        "innings",
+        "lastSeq",
+        "highlights"
+      ],
+      "additionalProperties": false
     }
   },
   "oneOf": [
@@ -328,6 +376,9 @@
     },
     {
       "$ref": "#/definitions/MatchUpdated"
+    },
+    {
+      "$ref": "#/definitions/InningsSummary"
     }
   ]
 }

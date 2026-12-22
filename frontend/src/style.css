@@ -124,3 +124,8 @@ nav button { min-height:2.75rem }
   .messages { max-height:48vh }
 }
 @media(min-width:900px) and (max-height:480px) { .summary { position:static } }
+.recap { margin-top:1rem; padding:.4rem 1rem; border:1px solid #396459; border-radius:1rem; background:#102e29; text-align:left; box-sizing:border-box }
+.recap summary { font-weight:700; line-height:1.5 }
+.recap summary span { color:#bddbd1; font-size:.85rem; font-weight:500; margin-left:.45rem }
+.recap ul { margin:.1rem 0 .6rem; padding-left:1.2rem; line-height:1.55; font-size:.94rem }
+.recap li::marker { color:#cff879 }

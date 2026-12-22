@@ -37,8 +37,12 @@ public class Predictions {
         this.clock = clock;
     }
 
+    @org.springframework.beans.factory.annotation.Value("${HUB_ONLY:false}")
+    private boolean hubOnly;
+
     @PostConstruct
     void initialize() {
+        if (hubOnly) return;
         db.indexOps(Prediction.class).createIndex(new Index().on("matchId", ASC).on("gameId", ASC)
             .on("innings", ASC).on("over", ASC).on("userId", ASC).unique());
     }

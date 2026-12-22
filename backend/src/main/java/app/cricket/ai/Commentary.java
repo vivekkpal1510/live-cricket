@@ -20,6 +20,7 @@ import org.springframework.data.mongodb.core.query.*;
 import org.springframework.stereotype.Service;
 
 @Service
+@org.springframework.context.annotation.Profile("!hub")
 class Commentary {
     private static final org.slf4j.Logger log = LoggerFactory.getLogger(Commentary.class);
     private final MongoTemplate db;

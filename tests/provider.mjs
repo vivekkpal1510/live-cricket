@@ -24,6 +24,15 @@ http.createServer(async (req,res)=>{
     retried.add(ballSeq)
     content = JSON.stringify({text:bad?'Invented scored 999 runs.':lines[0]})
   }
+  if (messages[0].content.startsWith('SUMMARY')) {
+    const highlights=JSON.parse(text).map(group=>group[0])
+    if (!retried.has(text)) {
+      retried.add(text)
+      await wait(1800)
+      highlights[0]='Invented 999 runs.'
+    }
+    content=JSON.stringify({highlights})
+  }
   if (messages[0].content.startsWith('ASK')) {
     const choices = new Map([
       ['Score?',{intent:'SCORE'}],['Invent a score',{intent:'SCORE'}],

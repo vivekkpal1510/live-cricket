@@ -43,3 +43,13 @@ test('reject wrapped balls, malformed cursors and chat containing email', () => 
   for (const seq of [-1,0,1.5,'16']) assert.equal(frame({...ball,seq}), false)
   assert.equal(frame({...chat,message:{...chat.message,email:'a@example.org'}}), false)
 })
+
+test('summary is additive and requires three highlights in both contracts',async()=>{
+  const api=await SwaggerParser.dereference(read('openapi'))
+  const summary={type:'innings_summary',matchId:'demo',gameId:1,innings:1,lastSeq:128,highlights:['Score','Leader','Boundaries']}
+  for (const validate of [frame,ajv.compile(api.components.schemas.Frame)]) {
+    assert.ok(validate(summary))
+    assert.equal(validate({...summary,highlights:['Score']}),false)
+    assert.equal(validate({...summary,seq:128}),false)
+  }
+})

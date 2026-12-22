@@ -29,8 +29,12 @@ class ChatService {
         this.provider = provider;
     }
 
+    @org.springframework.beans.factory.annotation.Value("${HUB_ONLY:false}")
+    private boolean hubOnly;
+
     @PostConstruct
     void initialize() {
+        if (hubOnly) return;
         db.indexOps(ChatMessage.class).createIndex(new Index().on("matchId", Sort.Direction.ASC)
             .on("createdAt",Sort.Direction.ASC).on("_id",Sort.Direction.ASC));
     }

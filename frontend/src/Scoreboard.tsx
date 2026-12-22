@@ -24,7 +24,7 @@ function Badge({ball:b}:{ball:Ball}) {
 
 export function Scoreboard(viewer:Viewer) {
   const [page,setPage] = useState('Feed')
-  const {connection,match:m,balls,ranking,rankingError,messages,approved,chatError} = useLive()
+  const {connection,summaries,match:m,balls,ranking,rankingError,messages,approved,chatError} = useLive()
   const [paused,setPaused] = useState<Ball[]|null>(null)
   const [announce,setAnnounce] = useState(true)
   const displayed = paused ?? balls
@@ -76,6 +76,10 @@ export function Scoreboard(viewer:Viewer) {
     {page==='Leaderboard' && <Leaderboard ranking={ranking?.gameId===m?.gameId ? ranking : undefined}
       failed={rankingError} userId={viewer.session?.user.id} />}
     <section hidden={page!=='Feed'} className="feed" aria-label="Ball-by-ball feed">
+      {summaries?.map((s,i)=><details className="recap" key={s.lastSeq} open={i===0}>
+        <summary>Innings {s.innings} highlights <span>Game {s.gameId}</span></summary>
+        <ul>{s.highlights.map((line,index)=><li key={index}>{line}</li>)}</ul>
+      </details>)}
       <div className="feed-title"><h2>Ball by ball</h2>
         <button className="secondary" disabled={!balls.length} onClick={()=>setPaused(paused ? null : balls)}>
           {paused?'Resume feed':'Pause feed'}</button></div>

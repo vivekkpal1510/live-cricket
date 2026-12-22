@@ -13,7 +13,7 @@ section{flex:1;min-width:min(18rem,100%)}h2{margin:.2em 0}small{letter-spacing:.
 <main>
 <small><b>/// LIVE CRICKET</b> &nbsp; SCREENSHOT TOUR</small>
 <h1>Follow the match</h1>
-<p>Explore six screenshots from a local test with simulated AI responses. For live scores, start preview.command and <a href="http://127.0.0.1:3000">open the app</a>.</p>
+<p>Explore seven screenshots from a local test with simulated AI responses. For live scores, start preview.command and <a href="http://127.0.0.1:3000">open the app</a>.</p>
 <nav aria-label="Screenshots"></nav>
 <article><section aria-live="polite"><h2></h2><p></p></section><img alt=""></article>
 </main>
@@ -24,6 +24,7 @@ const views=[
 ['Leaderboard','mobile-leaderboard','Track your points','Rankings appear once a predicted over closes. Exact picks earn 10 points and adjacent picks earn 3.'],
 ['Chat','mobile-chat','Join the crowd','Approved messages appear in both browsers. A rejected post stays private and can be edited.'],
 ['Ask','mobile-ask','Check the score','The server calculates the answer from stored match data. The model identifies the question.'],
+['Highlights','mobile-summary','Review the innings','Compare the final score, top batter and boundaries from a completed innings while the next game continues.'],
 ['Desktop','desktop-feed','Watch on a wider screen','The score stays alongside the match views while you read the feed.']]
 const nav=document.querySelector('nav'), img=document.querySelector('img')
 for(const [label,file,title,detail] of views){

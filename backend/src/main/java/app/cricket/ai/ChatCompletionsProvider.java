@@ -112,6 +112,21 @@ public class ChatCompletionsProvider implements Provider {
         }
     }
 
+    public List<String> summarize(List<List<String>> options) {
+        try {
+            var result = complete("""
+                SUMMARY. Phrase three cricket highlights by choosing the clearest sentence
+                from each group in order. Copy it exactly. Return only a JSON object with
+                "highlights" containing three strings. Do not add facts or formatting.
+                """, json.writeValueAsString(options),true);
+            var highlights = result.path("highlights");
+            if (result.size()!=1 || !highlights.isArray() || highlights.size()!=3) throw new Unavailable();
+            var lines = new java.util.ArrayList<String>();
+            highlights.forEach(node->lines.add(node.textValue()));
+            return lines;
+        } catch (IOException invalid) { throw new Unavailable(); }
+    }
+
     private JsonNode complete(String instructions, String text, boolean background) {
         if (!configured() || (!background && !interactive.tryAcquire())) throw new Unavailable();
         try {

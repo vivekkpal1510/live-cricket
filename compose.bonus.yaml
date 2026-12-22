@@ -1,0 +1,46 @@
+# One owner of all API writes and simulation. The second process only serves sockets.
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server","--save","","--appendonly","no"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      retries: 15
+  backend:
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      CRICKET_REDIS: redis://redis:6379
+  hub:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: hub
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/cricket?replicaSet=rs0}
+      CRICKET_REDIS: redis://redis:6379
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://localhost:8080/api/health"]
+      interval: 5s
+      retries: 30
+  frontend:
+    depends_on:
+      hub:
+        condition: service_healthy
+    configs:
+      - source: hubs
+        target: /etc/nginx/upstreams/hubs.conf
+configs:
+  hubs:
+    content: |
+      upstream cricket_sockets {
+        zone socket_pool 64k;
+        server backend:8080 resolve;
+        server hub:8080 resolve;
+      }

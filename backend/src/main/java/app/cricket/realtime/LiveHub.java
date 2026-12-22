@@ -1,5 +1,6 @@
 package app.cricket.realtime;
 
+import app.cricket.ai.InningsSummaries.Summary;
 import app.cricket.match.MatchEngine;
 import app.cricket.match.Scoring.Ball;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,6 +39,7 @@ public class LiveHub extends TextWebSocketHandler {
     @PostConstruct
     void start() {
         dispatched = engine.current().lastSeq();
+        if (queue.relay!=null) queue.relay.start(queue,chat);
         chatDispatcher = Thread.ofVirtual().name("demo-q2").start(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
@@ -61,6 +63,10 @@ public class LiveHub extends TextWebSocketHandler {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     dispatch(queue.poll());
+                    while (queue.summaries.peek()!=null && queue.summaries.peek().lastSeq()<=dispatched) {
+                        var summary=queue.summaries.remove();
+                        for (Fan fan:fans.values()) if (!fan.pending.offer(summary)) fan.disconnect();
+                    }
                     for (int i=0; i<16; i++) {
                         var line = queue.lines.peek();
                         if (line == null || line.ballSeq() > dispatched) break;
@@ -100,6 +106,7 @@ public class LiveHub extends TextWebSocketHandler {
     }
 
     private void broadcast(Ball ball) {
+        if (ball.commentary()!=null) ball=ball.live(ball.updatedGameId(),ball.overClosed());
         for (Fan fan : fans.values()) {
             if (!fan.pending.offer(ball)) fan.disconnect();
         }
@@ -138,6 +145,13 @@ public class LiveHub extends TextWebSocketHandler {
         final ArrayBlockingQueue<Object> pending = new ArrayBlockingQueue<>(64);
         final Thread writer;
         long cursor;
+        final java.util.LinkedHashSet<Long> shown = new java.util.LinkedHashSet<>();
+
+        void summary(Summary summary) throws IOException {
+            if (!shown.add(summary.lastSeq())) return;
+            if (shown.size()>32) shown.removeFirst();
+            socket.sendMessage(new TextMessage(json.writeValueAsString(summary)));
+        }
 
         Fan(WebSocketSession socket, long since) {
             this.socket = socket;
@@ -150,8 +164,13 @@ public class LiveHub extends TextWebSocketHandler {
                 // Registration precedes the watermark. One FIFO buffers live balls during
                 // replay and stays in use afterwards, so there is no queue handoff race.
                 Replay.range(engine, cursor, engine.current().lastSeq(), this::send);
+                for (var recent:engine.recentSummaries(cursor)) summary(recent);
                 while (!Thread.currentThread().isInterrupted()) {
                     Object item = pending.take();
+                    if (item instanceof Summary finished) {
+                        summary(finished);
+                        continue;
+                    }
                     if (item instanceof TextMessage frame) {
                         socket.sendMessage(frame);
                         continue;

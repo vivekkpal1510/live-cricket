@@ -35,6 +35,16 @@ services:
       retries: 30
   frontend:
     build: ./frontend
+    # Wait for Nginx to serve the app and reach Spring through the API proxy.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -T 3 -O /dev/null http://127.0.0.1/ &&
+          wget -q -T 3 -O /dev/null http://127.0.0.1/api/health
+      interval: 2s
+      timeout: 7s
+      retries: 20
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:80"
     depends_on:

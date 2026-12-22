@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach, expect, test, vi} from 'vitest'
-import {mergeLine, apply, snapshot, subscribe, type Ball, type Match} from './live'
+import {mergeSummary, mergeLine, apply, snapshot, subscribe, type Ball, type Match} from './live'
 
 const match:Match = {id:'demo', battingTeam:'Goa', bowlingTeam:'Delhi',gameId:1,innings:1,
   overs:'0.1',legalBalls:1,runRate:6,runs:1,wickets:0,lastSeq:1,target:null,nextPrediction:null}
@@ -69,4 +69,14 @@ test('late lines match game and sequence without moving the cursor',()=>{
   const both = mergeLine(second,{...line,ballSeq:1,text:'First'})
   expect(both.cursor).toBe(2)
   expect(both.balls.map(b=>b.commentary)).toEqual(['Second','First'])
+})
+
+test('replayed summaries deduplicate and late highlights stay in innings order',()=>{
+  const s={type:'innings_summary' as const,matchId:'demo',gameId:1,innings:2,lastSeq:250,highlights:['a','b','c']}
+  expect(mergeSummary([],s,249)).toEqual([])
+  const latest=mergeSummary([],s,250)
+  expect(mergeSummary(latest,s,250)).toBe(latest)
+  const both=mergeSummary(latest,{...s,innings:1,lastSeq:128},250)
+  expect(both.map(item=>item.innings)).toEqual([2,1])
+  expect(mergeSummary(both,{...s,gameId:2,lastSeq:371},371).map(item=>item.lastSeq)).toEqual([371,250])
 })

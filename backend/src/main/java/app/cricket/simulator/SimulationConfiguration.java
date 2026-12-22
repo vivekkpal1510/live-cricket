@@ -7,8 +7,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
-@EnableScheduling
+
 class SimulationConfiguration {
+    @Configuration
+    @org.springframework.context.annotation.Profile("!hub")
+    @EnableScheduling
+    static class WriterScheduling {}
+
     @Bean
     Clock clock() { return Clock.systemUTC(); }
 

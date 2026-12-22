@@ -19,7 +19,15 @@ export function mergeChat(current:ChatMessage[],incoming:ChatMessage[]) {
   return [...rows.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt) ||
     a.id.localeCompare(b.id)).slice(-100)
 }
-type View = Feed & { messages?:ChatMessage[]; chatError?:boolean; approved?:(message:ChatMessage)=>void; ranking?:Ranking; rankingError?:boolean; connection:'Connecting'|'Live'|'Reconnecting'|'Offline' }
+export type Summary = {type:'innings_summary'; matchId:string; gameId:number; innings:number; lastSeq:number; highlights:string[]}
+export function mergeSummary(current:Summary[],frame:Summary,cursor:number) {
+  if (frame.matchId!=='demo' || ![1,2].includes(frame.innings) || !Number.isSafeInteger(frame.lastSeq)
+    || frame.lastSeq>cursor || !Array.isArray(frame.highlights) || frame.highlights.length!==3
+    || !frame.highlights.every(h=>typeof h==='string' && h.length)
+    || current.some(s=>s.gameId===frame.gameId && s.innings===frame.innings)) return current
+  return [...current,frame].sort((a,b)=>b.lastSeq-a.lastSeq).slice(0,2)
+}
+type View = Feed & { summaries?:Summary[]; messages?:ChatMessage[]; chatError?:boolean; approved?:(message:ChatMessage)=>void; ranking?:Ranking; rankingError?:boolean; connection:'Connecting'|'Live'|'Reconnecting'|'Offline' }
 
 type Line = {matchId:string;gameId:number;ballSeq:number;text:string}
 export function mergeLine(feed:Feed,line:Line):Feed {
@@ -60,6 +68,7 @@ export function subscribe(render:(state:View)=>void) {
   let failures = 0
   let initialized = false
   let generation = 0
+  let summaries:Summary[] = []
   let ranking:Ranking|undefined
   let rankingError = false
   let revision = 0
@@ -69,7 +78,7 @@ export function subscribe(render:(state:View)=>void) {
     messages = mergeChat(messages ?? [],[message])
     publish()
   }
-  const publish = () => render({...feed,connection,ranking,rankingError,messages,chatError,approved})
+  const publish = () => render({...feed,summaries,connection,ranking,rankingError,messages,chatError,approved})
   async function recoverLines(version:number) {
     const oldest = feed.balls.at(-1)
     if (!oldest) return
@@ -150,6 +159,7 @@ export function subscribe(render:(state:View)=>void) {
       if (!match || version !== generation) return
       if (!initialized || match.lastSeq < feed.cursor) {
         // A fresh page only needs recent history. A restored database may have a lower watermark.
+        summaries = []
         const since = Math.max(0,match.lastSeq-60)
         const {balls} = await get<{balls:Ball[]}>('/api/matches/demo/balls?since='+since)
         if (version !== generation) return
@@ -182,6 +192,9 @@ export function subscribe(render:(state:View)=>void) {
             feed = apply(feed,frame)
             failures = 0
             armTimeout()
+            publish()
+          } else if (frame.type === 'innings_summary') {
+            summaries = mergeSummary(summaries,frame,feed.cursor)
             publish()
           } else if (frame.type === 'commentary') {
             feed = mergeLine(feed,frame)

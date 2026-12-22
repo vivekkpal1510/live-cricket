@@ -51,7 +51,15 @@ public final class Scoring {
                        Instant occurredAt, @JsonIgnore String commentaryStatus,
                        @JsonIgnore Long updatedGameId, @JsonIgnore Boolean overClosed,
                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                       String commentary) {}
+                       String commentary) {
+        // Historical reads can already contain the line. A live delivery always
+        // carries just the immutable facts and is followed by its own line frame.
+        public Ball live(Long transition, Boolean closed) {
+            return new Ball(type,matchId,gameId,seq,innings,over,ball,strikerId,striker,bowlerId,bowler,
+                runs,extras,extraType,isLegal,isWicket,totalRuns,totalWickets,legalBalls,overs,runRate,
+                occurredAt,commentaryStatus,transition,closed,null);
+        }
+    }
 
     @Document("overs")
     public record Over(String id, String matchId, long gameId, int innings, int over,
