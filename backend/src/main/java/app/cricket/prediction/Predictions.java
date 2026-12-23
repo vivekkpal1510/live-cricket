@@ -43,8 +43,27 @@ public class Predictions {
     @PostConstruct
     void initialize() {
         if (hubOnly) return;
+        db.indexOps(Prediction.class).createIndex(new Index().on("userId", ASC).on("matchId", ASC)
+            .on("gameId", ASC).on("innings", ASC).on("over", ASC));
         db.indexOps(Prediction.class).createIndex(new Index().on("matchId", ASC).on("gameId", ASC)
             .on("innings", ASC).on("over", ASC).on("userId", ASC).unique());
+    }
+
+    public record Pick(long gameId, int innings, int over, String bucket, String status, Integer points, Integer runs) {}
+
+    public List<Pick> history(String user) {
+        var recent = db.find(query(where("userId").is(user).and("matchId").is("demo"))
+            .with(org.springframework.data.domain.Sort.by("gameId","innings","over").descending())
+            .limit(100), Prediction.class);
+        var ids = recent.stream().filter(p -> "scored".equals(p.status())).map(Predictions::overId).toList();
+        var totals = new HashMap<String,Integer>();
+        for (var over : db.find(query(where("_id").in(ids)), Over.class)) totals.put(over.id(), over.runs());
+        return recent.stream().map(p -> new Pick(p.gameId(),p.innings(),p.over(),p.bucket(),p.status(),
+            p.points(),totals.get(overId(p)))).toList();
+    }
+
+    private static String overId(Prediction p) {
+        return p.matchId()+":"+p.gameId()+":"+p.innings()+":"+p.over();
     }
 
     static String canonical(String bucket) {

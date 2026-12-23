@@ -15,7 +15,18 @@ import org.springframework.web.bind.annotation.*;
 class PredictionController {
     private final MatchEngine engine;
 
-    PredictionController(MatchEngine engine) { this.engine = engine; }
+    private final Predictions predictions;
+
+    PredictionController(MatchEngine engine, Predictions predictions) {
+        this.engine = engine;
+        this.predictions = predictions;
+    }
+
+    @GetMapping("/predictions/mine")
+    ResponseEntity<?> mine(@PathVariable String id, Authentication auth) {
+        if (!"demo".equals(id)) return unknown();
+        return ResponseEntity.ok(Map.of("picks", predictions.history(auth.getName())));
+    }
 
     @GetMapping("/leaderboard")
     ResponseEntity<?> leaderboard(@PathVariable String id) {

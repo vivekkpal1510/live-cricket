@@ -11,6 +11,9 @@ const api = await SwaggerParser.dereference(JSON.parse(readFileSync(new URL('../
 const ajv = formats(new Ajv({strict:false}))
 const receipt = ajv.compile(api.components.schemas.Receipt)
 const ranking = ajv.compile(api.components.schemas.Ranking)
+const validPicks=ajv.compile(api.components.schemas.PersonalPicks)
+const validAnalysis=ajv.compile(api.components.schemas.Analysis)
+const validSockets=ajv.compile(api.components.schemas.SocketSamples)
 const frames = ajv.compile(api.components.schemas.Frame)
 
 async function request(route,token,body,method='POST') {
@@ -61,6 +64,14 @@ async function checkPush(expected) {
 }
 try {
   await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject})
+  const mine = token=>request(path+'/predictions/mine',token,undefined,'GET')
+  const metrics = token=>request('/admin/sockets',token,undefined,'GET')
+  assert.equal((await mine()).status,401)
+  assert.equal((await metrics()).status,401)
+  assert.equal((await metrics(fan.token)).status,403)
+  const adminSamples=await metrics(admin.token)
+  assert.equal(adminSamples.status,200)
+  assert.ok(validSockets(adminSamples.data),ajv.errorsText(validSockets.errors))
   const window = start.nextPrediction
   assert.ok(window && start.innings===1)
   const body = {...window,bucket:'6–10'}
@@ -78,6 +89,8 @@ try {
   assert.equal(accepted.prediction.userId,fan.user.id)
   assert.equal(accepted.prediction.gameId,start.gameId)
   assert.equal(accepted.prediction.bucket,'6-10')
+  assert.equal((await mine(fan.token)).data.picks[0].status,'pending')
+  assert.deepEqual((await mine(admin.token)).data.picks,[])
   assert.equal(accepted.prediction.points,null)
   assert.equal(accepted.prediction.status,'pending')
   assert.equal(race.find(r=>r.status===409).data.error.code,'DUPLICATE_PREDICTION')
@@ -100,6 +113,16 @@ try {
   const results=await board()
   const expected=results.leaderboard.find(row=>row.userId===fan.user.id)
   assert.equal(expected.points,runs>=6 && runs<=10 ? 10 : 3)
+  const personal=(await mine(fan.token)).data
+  assert.ok(validPicks(personal),ajv.errorsText(validPicks.errors))
+  const pick=personal.picks[0]
+  assert.equal(pick.runs,runs)
+  assert.equal(pick.points,expected.points)
+  const analysis=await get(path+'/analysis')
+  assert.ok(validAnalysis(analysis),ajv.errorsText(validAnalysis.errors))
+  assert.equal(analysis.lastSeq,b.seq)
+  assert.equal(analysis.balls.at(-1).totalRuns,b.totalRuns)
+  assert.ok(analysis.trend.every(p=>Math.abs(p.first+p.second+p.tie-100)<0.001))
   assert.equal(results.leaderboard.length,other.status===200?2:1)
   await checkPush(results)
   console.log('Prediction race, lock and settlement passed',{over:window.over,other:other.status,runs,points:expected.points})
@@ -110,6 +133,8 @@ try {
   }
   assert.equal(state.gameId,start.gameId+1)
   assert.equal(state.lastSeq > start.lastSeq,true)
+  assert.equal((await mine(fan.token)).data.picks[0].points,expected.points)
+  assert.deepEqual((await get(path+'/analysis')).balls,[])
   const reset = await board()
   assert.deepEqual(reset,{gameId:state.gameId,leaderboard:[]})
   await checkPush(reset)

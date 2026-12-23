@@ -12,7 +12,7 @@ const frame = ajv.compile(read('events.schema'))
 
 test('OpenAPI resolves and all response examples match their types', async () => {
   const api = await SwaggerParser.validate(read('openapi'))
-  assert.equal(Object.keys(api.paths).length, 10)
+  assert.equal(Object.keys(api.paths).length, 13)
   for (const [name, example] of Object.entries(fixtures)) {
     if (name === 'frames') continue
     const validate = ajv.compile(api.components.schemas[name])

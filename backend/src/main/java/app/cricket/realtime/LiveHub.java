@@ -27,6 +27,24 @@ public class LiveHub extends TextWebSocketHandler {
     private final BallQueue queue;
     private final ObjectMapper json;
     private final Map<String, Fan> fans = new ConcurrentHashMap<>();
+    private java.util.LongSummaryStatistics delay = new java.util.LongSummaryStatistics();
+
+    record Metrics(int sockets, int queued, long sends, double meanMs, long maxMs) {}
+
+    Metrics sample() {
+        int queued = fans.values().stream().mapToInt(f -> f.pending.size()).sum();
+        synchronized (this) {
+            var metrics = new Metrics(fans.size(),queued,delay.getCount(),delay.getAverage(),
+                Math.max(0,delay.getMax()));
+            delay = new java.util.LongSummaryStatistics();
+            return metrics;
+        }
+    }
+
+    private synchronized void sent(long occurred) {
+        delay.accept(Math.max(0,System.currentTimeMillis()-occurred));
+    }
+
     private Thread dispatcher;
     private final ChatQueue chat;
     private Thread chatDispatcher;
@@ -114,7 +132,7 @@ public class LiveHub extends TextWebSocketHandler {
 
     // A ball and its optional transition are identical for every recipient.
     // Both TextMessages have immutable String payloads, shared by all writers.
-    private record Frames(long seq, TextMessage ball, TextMessage transition) {}
+    private record Frames(long seq, long occurred, TextMessage ball, TextMessage transition) {}
     private record Delivery(Frames frames, long dueNanos) {}
 
     private Frames encode(Ball ball) throws IOException {
@@ -122,7 +140,7 @@ public class LiveHub extends TextWebSocketHandler {
         var transition = ball.updatedGameId()==null ? null :
             new TextMessage(json.writeValueAsString(Map.of("type","match_updated",
                 "matchId",ball.matchId(),"gameId",ball.updatedGameId(),"lastSeq",ball.seq())));
-        return new Frames(ball.seq(),frame,transition);
+        return new Frames(ball.seq(),ball.occurredAt().toEpochMilli(),frame,transition);
     }
 
     // Avoid a burst of simultaneous TCP writes into one shared downstream link.
@@ -253,6 +271,7 @@ public class LiveHub extends TextWebSocketHandler {
                     long wait = next.dueNanos()-System.nanoTime();
                     if (wait>0) TimeUnit.NANOSECONDS.sleep(wait);
                     send(frames);
+                    sent(frames.occurred());
                     if (deliveryProbes) {
                         probing = cursor;
                         probes = 0;

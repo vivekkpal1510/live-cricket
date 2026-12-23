@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Live Cricket",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Native WebSocket /ws?matchId=demo&since=105 sends one Frame per text message. Only balls advance since."
   },
   "paths": {
@@ -619,6 +619,94 @@
           }
         ],
         "description": "Admin only"
+      }
+    },
+    "/api/matches/demo/analysis": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Teams in batting order, current game deliveries and simulated probabilities by over up to lastSeq.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/demo/predictions/mine": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Most recent 100 predictions for the authenticated user, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalPicks"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/sockets": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Admin only. Five-second hub samples from the past 15 seconds. Send times exclude network transit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocketSamples"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     }
   },
@@ -1461,6 +1549,221 @@
           "highlights"
         ],
         "additionalProperties": false
+      },
+      "Analysis": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastSeq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "players": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "players"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "balls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ball"
+            }
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "innings": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "overs": {
+                  "type": "string"
+                },
+                "first": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "second": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "tie": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "innings",
+                "overs",
+                "first",
+                "second",
+                "tie"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "gameId",
+          "lastSeq",
+          "teams",
+          "balls",
+          "trend"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalPicks": {
+        "type": "object",
+        "properties": {
+          "picks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "gameId": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "innings": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "over": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "scored",
+                    "void"
+                  ]
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "runs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "gameId",
+                "innings",
+                "over",
+                "bucket",
+                "status",
+                "points",
+                "runs"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "picks"
+        ],
+        "additionalProperties": false
+      },
+      "SocketSamples": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "sampledAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "metrics": {
+              "type": "object",
+              "properties": {
+                "sockets": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "queued": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sends": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "meanMs": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "maxMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "sockets",
+                "queued",
+                "sends",
+                "meanMs",
+                "maxMs"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "sampledAt",
+            "metrics"
+          ],
+          "additionalProperties": false
+        }
       }
     },
     "securitySchemes": {

@@ -51,7 +51,9 @@ public class SecurityConfiguration {
         return http.csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/ws", "/api/health", "/api/matches", "/api/matches/*/balls", "/api/matches/*/leaderboard", "/api/matches/*/chat").permitAll()
+                .requestMatchers(HttpMethod.GET, "/ws", "/api/health", "/api/matches", "/api/matches/*/balls", "/api/matches/*/leaderboard", "/api/matches/*/chat", "/api/matches/demo/analysis").permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/matches/demo/predictions/mine").hasAnyRole("fan","admin")
+                .requestMatchers(HttpMethod.GET,"/api/admin/sockets").hasRole("admin")
                 .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/matches/*/predictions", "/api/matches/*/chat", "/api/matches/*/ask").hasAnyRole("fan","admin")
                 .requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("admin")

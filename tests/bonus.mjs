@@ -80,6 +80,17 @@ async function main() {
   await bowl()
   await post(api+'/chat',{text:'Hello both hubs'})
   await until(()=>[a,b].every(f=>f.cursor===1 && f.chat.length===1 && f.lines.size===1))
+  let hubs=[]
+  for (let retry=0;retry<12;retry++) {
+    const sample=await fetch(base+'/api/admin/sockets',{headers:{Authorization:'Bearer '+token}})
+    assert.equal(sample.status,200)
+    hubs=await sample.json()
+    if (hubs.length===2 && hubs.every(h=>h.metrics.sockets>0)) break
+    await wait(600)
+  }
+  assert.deepEqual(hubs.map(h=>h.id).sort(),['Primary','Relay'])
+  assert.ok(hubs.every(h=>h.metrics.sockets>0 && h.metrics.maxMs>=0))
+  console.log('Both dashboard hubs report live sockets')
   b.ws.close()
   await once(b.ws,'close')
   const observer=await connect(13017,1)
@@ -113,6 +124,11 @@ async function main() {
     if (ball.gameId===2) break
     if (ball.innings!==phase) {
       phase=ball.innings
+      const report=await (await fetch(api+'/analysis')).json()
+      assert.equal(report.trend.at(-1).innings,2)
+      assert.equal(report.teams[0].name,'Goa')
+      assert.equal(report.teams[1].name,'Delhi')
+      assert.equal(report.balls.filter(row=>row.innings===1).at(-1).seq,finals[0].seq)
       assert.equal(a.summaries.length,0,'Next innings waited for delayed AI')
     }
     finals[ball.innings-1]=ball
@@ -138,6 +154,16 @@ async function main() {
     assert.equal(await page.locator('.recap[open] li').count(),3)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await page.screenshot({path:'docs/screenshots/mobile-summary.png'})
+    await page.locator('header summary').click()
+    await page.getByRole('button',{name:'Sign in'}).click()
+    await page.getByLabel('Email',{exact:true}).fill(process.env.ADMIN_EMAIL)
+    await page.getByLabel('Password',{exact:true}).fill(process.env.ADMIN_PASSWORD)
+    await page.getByRole('button',{name:'Sign in'}).click()
+    await page.getByRole('button',{name:'Admin',exact:true}).click()
+    await page.getByText(/Primary ·/).waitFor()
+    await page.getByText(/Relay ·/).waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.screenshot({path:'docs/screenshots/mobile-admin.png',fullPage:true})
   } finally { await browser.close() }
 }
 try {await main()} finally {for(const ws of sockets) ws.close()}

@@ -5,7 +5,7 @@ import type {Match,Ranking} from './live'
 export type Viewer = {session:Session|null; signIn:()=>void}
 const refresh = () => window.dispatchEvent(new Event('refresh-match'))
 
-export function Predictions({session,signIn,match,live}:Viewer & {match?:Match;live:boolean}) {
+export function Predictions({session,signIn,match,live,onPick}:Viewer & {onPick?:()=>void;match?:Match;live:boolean}) {
   const [pending,setPending] = useState(false)
   const [receipt,setReceipt] = useState<{key:string;bucket:string}|null>(null)
   const [message,setMessage] = useState('')
@@ -27,6 +27,7 @@ export function Predictions({session,signIn,match,live}:Viewer & {match?:Match;l
       const data = await response.json()
       if (response.ok) {
         setReceipt({key,bucket:data.prediction.bucket})
+        onPick?.()
       } else if (response.status === 401) {
         setMessage('Sign in again to predict.')
         signIn()

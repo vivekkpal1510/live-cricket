@@ -1,3 +1,6 @@
+import {Voice} from './Voice'
+import {History,Admin} from './Reports'
+import {Insights} from './Insights'
 import {Ask} from './Ask'
 import {Chat} from './Chat'
 import {useState} from 'react'
@@ -23,7 +26,10 @@ function Badge({ball:b}:{ball:Ball}) {
 }
 
 export function Scoreboard(viewer:Viewer) {
-  const [page,setPage] = useState('Feed')
+  const [selected,setPage] = useState('Feed')
+  const admin=viewer.session?.user.role==='admin'
+  const page=selected==='Admin' && !admin ? 'Feed' : selected
+  const [pickRevision,changed]=useState(0)
   const {connection,summaries,match:m,balls,ranking,rankingError,messages,approved,chatError} = useLive()
   const [paused,setPaused] = useState<Ball[]|null>(null)
   const [announce,setAnnounce] = useState(true)
@@ -62,20 +68,25 @@ export function Scoreboard(viewer:Viewer) {
     </div>
     <div className="content">
     <nav id="views" tabIndex={-1} aria-label="Match views">
-      {['Feed','Predictions','Leaderboard','Chat','Ask'].map(label=>
+      {['Feed','Scorecard','Trends','Predictions','Leaderboard','Chat','Ask',...(admin?['Admin']:[])].map(label=>
         <button key={label} aria-pressed={page===label} onClick={()=>setPage(label)}>{label}</button>)}
     </nav>
+    {(page==='Scorecard'||page==='Trends') && m && <Insights key={m.gameId} seq={m.lastSeq} charts={page==='Trends'}/>}
+    {page==='Admin' && admin && viewer.session && <Admin key={'admin-'+viewer.session.user.id} token={viewer.session.token}/>}
     <div hidden={page!=='Ask'}>
       <Ask {...viewer} live={connection==='Live'} key={viewer.session?.user.id ?? 'guest'}/>
     </div>
     <Chat {...viewer} visible={page==='Chat'} live={connection==='Live'} messages={messages}
       approved={approved} historyFailed={chatError} key={viewer.session?.user.id ?? 'guest'} />
     <div hidden={page!=='Predictions'}>
-      <Predictions {...viewer} match={m} live={connection==='Live'} />
+      <Predictions onPick={()=>changed(n=>n+1)} {...viewer} match={m} live={connection==='Live'} />
     </div>
+    {page==='Predictions' && viewer.session && <History key={'picks-'+viewer.session.user.id}
+      token={viewer.session.token} seq={(m?.lastSeq??0)+pickRevision}/>}
     {page==='Leaderboard' && <Leaderboard ranking={ranking?.gameId===m?.gameId ? ranking : undefined}
       failed={rankingError} userId={viewer.session?.user.id} />}
     <section hidden={page!=='Feed'} className="feed" aria-label="Ball-by-ball feed">
+      <Voice ball={newest} active={!paused && connection==='Live'}/>
       {summaries?.map((s,i)=><details className="recap" key={s.lastSeq} open={i===0}>
         <summary>Innings {s.innings} highlights <span>Game {s.gameId}</span></summary>
         <ul>{s.highlights.map((line,index)=><li key={index}>{line}</li>)}</ul>
