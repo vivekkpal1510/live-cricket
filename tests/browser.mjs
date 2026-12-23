@@ -18,8 +18,11 @@ async function open(width,height) {
   page.setDefaultTimeout(12000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(base)
-  await page.getByText('Live',{exact:true}).waitFor()
-  await page.locator('.delivery .line').first().waitFor()
+  await page.locator('.connection.Live').waitFor()
+  await page.locator('.current h2').waitFor()
+  await page.locator('.field g[transform]').waitFor()
+  assert.equal(await page.locator('.delivery').count(),0)
+  assert.equal(await page.locator('.over .badge:not(.extra),.over .empty').count(),6)
   return page
 }
 async function audit(page,name) {
@@ -41,12 +44,18 @@ try {
   assert.equal(await mobile.locator(':focus').innerText(),'Skip to match views')
   await mobile.keyboard.press('Enter')
   await mobile.keyboard.press('Tab')
-  assert.equal(await mobile.locator(':focus').innerText(),'Feed')
+  assert.equal(await mobile.locator(':focus').innerText(),'Live')
   await mobile.getByLabel('Announce score changes').uncheck()
   assert.equal(await mobile.locator('.scoreline strong').getAttribute('aria-live'),'off')
+  await mobile.getByRole('button',{name:/Ball history/}).click()
+  await mobile.locator('.delivery .line').first().waitFor()
+  await audit(mobile,'mobile-history')
   await button(mobile,'Pause feed').click()
   await mobile.getByText('Feed paused.',{exact:false}).waitFor()
   await button(mobile,'Resume feed').click()
+  await mobile.getByRole('button',{name:/Close history/}).click()
+  await mobile.locator('.field').waitFor()
+  assert.equal(await mobile.locator('.delivery').count(),0)
   await button(mobile,'Scorecard').click()
   await mobile.getByText('Batting',{exact:true}).waitFor()
   await audit(mobile,'mobile-scorecard')
@@ -55,7 +64,18 @@ try {
   await mobile.getByRole('button',{name:/runs in over 1/}).first().click()
   await mobile.locator('.breakdown p').first().waitFor()
   await audit(mobile,'mobile-trends')
-  await button(mobile,'Predictions').click()
+  // Exercise a full innings without waiting for 120 live deliveries.
+  const fits=await mobile.locator('.bars').evaluate(bars=>{
+    const copy=bars.cloneNode(false)
+    for (let i=0;i<20;i++) copy.append(bars.firstElementChild.cloneNode(true))
+    bars.after(copy)
+    copy.scrollLeft=copy.scrollWidth
+    const fits=copy.scrollLeft>0 && document.documentElement.scrollWidth<=innerWidth
+    copy.remove()
+    return fits
+  })
+  assert.ok(fits,'20 overs should scroll inside the chart without widening the page')
+  await button(mobile,'Predict').click()
   await button(mobile,'6–10').click()
   await button(mobile,'Create account').click()
   await mobile.getByLabel('Name',{exact:true}).fill('Test fan')
@@ -68,7 +88,7 @@ try {
   await mobile.getByText('pending',{exact:true}).waitFor()
   assert.equal(await button(mobile,'Admin').count(),0)
   await audit(mobile,'mobile-predictions')
-  await button(mobile,'Leaderboard').click()
+  await button(mobile,'Ranks').click()
   await audit(mobile,'mobile-leaderboard')
   await button(desktop,'Chat').click()
   await button(mobile,'Chat').click()
@@ -96,7 +116,7 @@ try {
   await mobile.context().setOffline(true)
   await mobile.getByText('Offline',{exact:true}).waitFor({timeout:18000})
   await mobile.context().setOffline(false)
-  await mobile.getByText('Live',{exact:true}).waitFor({timeout:20000})
+  await mobile.locator('.connection.Live').waitFor({timeout:20000})
   assert.deepEqual(errors,[])
   console.log('Keyboard, signup, predictions, two-context chat, Ask and reconnect passed')
 } finally {

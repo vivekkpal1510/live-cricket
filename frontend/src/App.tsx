@@ -3,6 +3,7 @@ import { Account, type Session } from "./Account"
 import { useEffect, useState, useRef } from 'react'
 
 export function App() {
+  const [page,setPage]=useState('Live')
   const [session, setSession] = useState<Session|null>(null)
   const [authKey,resetAccount] = useState(0)
   const account = useRef<HTMLDetailsElement>(null)
@@ -31,10 +32,18 @@ export function App() {
 
   return <main>
     <a className="skip" href="#views">Skip to match views</a>
-    <header><span><b aria-hidden="true">///</b> Live Cricket</span>
+    <header>
+      <button className="brand" onClick={()=>setPage('Live')} aria-label="Live Cricket home">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#227440"/>
+          <path d="M5 6Q13 19 26 27M8 4Q17 18 28 24" stroke="white" strokeWidth="1.6" fill="none"/></svg>
+        <span>Live Cricket</span>
+      </button>
+      {['Scorecard','Trends',...(session?.user.role==='admin'?['Admin']:[])].map(label=>
+        <button key={label} aria-pressed={page===label} onClick={()=>setPage(label)}>{label}</button>)}
       <details ref={account}><summary>{session?.user.name ?? 'Account'}</summary>
         <Account key={authKey} onSession={s=>{
           setSession(s)
+          if (!s && page==='Admin') setPage('Live')
           if (s && account.current) {
             account.current.open = false
             document.querySelector<HTMLButtonElement>('nav button[aria-pressed="true"]')?.focus()
@@ -42,7 +51,7 @@ export function App() {
         }} />
       </details>
     </header>
-    <Scoreboard session={session} signIn={signIn} />
+    <Scoreboard page={page} setPage={setPage} session={session} signIn={signIn} />
     <footer>
       <span role="status">{status}</span>
       <button onClick={check} disabled={status.startsWith('Checking')}>Recheck</button>

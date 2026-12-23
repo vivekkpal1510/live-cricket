@@ -109,8 +109,8 @@ function Charts({data,rows}:{data:Data;rows:Ball[]}) {
       <div key={k}>{data.teams[i].name}<strong>{point[k].toFixed(1)}%</strong></div>)}
       <div>Tie<strong>{point.tie.toFixed(1)}%</strong></div></div>
     <svg viewBox="0 0 300 110" role="img" aria-label="Estimated win chances by over. Choose a point below to read the percentages.">
-      {[5,55,105].map(y=><path key={y} stroke="#396459" d={'M4 '+y+'h292'}/>)}
-      {(['first','second'] as const).map((key,i)=><g key={key} color={i?'#85d9ff':'#cff879'}>
+      {[5,55,105].map(y=><path key={y} stroke="#94a999" d={'M4 '+y+'h292'}/>)}
+      {(['first','second'] as const).map((key,i)=><g key={key} color={i?'#15628c':'#18663a'}>
         <polyline fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={i?'5 3':undefined}
           points={points.map((p,j)=>x(j)+','+(105-p[key])).join(' ')}/>
         <circle cx={x(index)} cy={105-point[key]} r="3.5" fill="currentColor"/>
