@@ -50,7 +50,7 @@ public class InningsSummaries {
 
     private void process() {
         try {
-            if (provider.cooldownSeconds()>0) return;
+            if (!provider.savingQuota() && provider.cooldownSeconds()>0) return;
             Job job=db.findOne(query(where("due").lte(Instant.now())).with(Sort.by("due")),Job.class);
             if (job==null) return;
             var pending=query(where("_id").is(job.id()).and("summary").is(null));
@@ -58,17 +58,23 @@ public class InningsSummaries {
                 .and("innings").is(job.innings()).and("seq").lte(job.lastSeq())).with(Sort.by("seq")),Ball.class);
             if (balls.isEmpty() || balls.getLast().seq()!=job.lastSeq()) throw new IllegalStateException("Missing final ball");
             Summary summary;
+            String source="provider";
+            var options=choices(job.team(),balls);
             try {
-                var options=choices(job.team(),balls);
                 var lines=provider.summarize(options);
                 if (!valid(options,lines)) throw new Provider.Unavailable();
                 summary=new Summary("innings_summary",job.matchId(),job.gameId(),job.innings(),job.lastSeq(),lines);
+            } catch (Provider.QuotaExceeded exhausted) {
+                // Keep live innings timely even after background quota is spent.
+                source="scorecard";
+                summary=new Summary("innings_summary",job.matchId(),job.gameId(),job.innings(),job.lastSeq(),
+                    options.stream().map(List::getFirst).toList());
             } catch (Provider.Unavailable unavailable) {
                 long delay=Math.max(provider.cooldownSeconds(),2L<<Math.min(9,job.attempts()));
                 db.updateFirst(pending,new Update().inc("attempts",1).set("due",Instant.now().plusSeconds(delay)),Job.class);
                 return;
             }
-            if (db.updateFirst(pending,new Update().set("summary",summary).unset("due"),Job.class)
+            if (db.updateFirst(pending,new Update().set("summarySource",source).set("summary",summary).unset("due"),Job.class)
                     .getModifiedCount()==1) queue.publish(summary);
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();

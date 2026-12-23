@@ -30,3 +30,7 @@ target/
 dist/
 .DS_Store
 *.log
+
+# Publish the project guide while keeping private planning documents local.
+!/README.md
+!/ARCHITECTURE.md

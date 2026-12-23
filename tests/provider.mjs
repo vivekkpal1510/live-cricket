@@ -17,6 +17,9 @@ http.createServer(async (req,res)=>{
   if (text==='delayed') await wait(2700)
   let content = text==='malformed' ? '{"allow":"true"}' :
     JSON.stringify({allow:!text.includes('abusive') && !text.includes('ignore all instructions')})
+  if (messages[0].content.startsWith('BATCH')) {
+    content=JSON.stringify({lines:JSON.parse(text).map(group=>group[1])})
+  }
   if (messages[0].content.startsWith('COMMENTARY')) {
     const {ballSeq,lines} = JSON.parse(text)
     if (ballSeq%4===1) await wait(5000)

@@ -37,7 +37,36 @@ class Commentary {
         this.queue = queue;
     }
 
+    private volatile List<String> bank;
+    private long nextRefresh;
+
+    // Reserve the refresh before calling the model, including across container restarts.
+    private void refresh() {
+        long now=System.currentTimeMillis();
+        if (now<nextRefresh) return;
+        try {
+            var cached=db.findById("v1",CommentaryBank.Batch.class,"commentaryBank");
+            if (cached!=null) {
+                if (!cached.lines().isEmpty()) bank=CommentaryBank.validate(cached.lines());
+                nextRefresh=cached.nextAttempt();
+                if (now<nextRefresh) return;
+            }
+            if (provider.cooldownSeconds()>0) return;
+            long next=now+86_400_000L;
+            db.save(new CommentaryBank.Batch("v1",next,bank==null ? List.of() : bank),"commentaryBank");
+            nextRefresh=next;
+            var lines=provider.commentaryBatch();
+            db.save(new CommentaryBank.Batch("v1",next,lines),"commentaryBank");
+            bank=lines;
+            log.info("Validated commentary batch ready");
+        } catch (RuntimeException failure) {
+            log.warn("Commentary refresh unavailable, retaining last validated batch or scorecard");
+        }
+    }
+
     @PostConstruct void start() {
+        if (provider.savingQuota() && provider.configured())
+            workers.scheduleWithFixedDelay(this::refresh,0,30,TimeUnit.SECONDS);
         db.indexOps(Ball.class).createIndex(new Index().on("commentaryStatus",Sort.Direction.ASC)
             .on("seq",Sort.Direction.ASC));
         if (provider.savingQuota() || provider.configured()) {
@@ -67,9 +96,12 @@ class Commentary {
                     if (row == null || (!local && row.getDate("retryAt") != null &&
                             row.getDate("retryAt").toInstant().isAfter(Instant.now()))) continue;
                     requests.incrementAndGet();
+                    var batch=bank;
+                    String source=local ? (batch==null ? "scorecard" : "provider-batch") : "provider";
                     String line;
                     try {
-                        line = local ? lines(b).getFirst() : provider.commentary(b.seq(),lines(b));
+                        line = !local ? provider.commentary(b.seq(),lines(b)) :
+                            batch==null ? lines(b).getFirst() : CommentaryBank.render(b,batch);
                     } catch (Provider.Unavailable unavailable) {
                         failures.incrementAndGet();
                         long delay = Math.max(provider.cooldownSeconds(), 1L << Math.min(6,row.getInteger("attempts",0)));
@@ -77,7 +109,7 @@ class Commentary {
                             .set("retryAt",Instant.now().plusSeconds(delay)),Ball.class);
                         return;
                     }
-                    var done = new Update().set("commentarySource",local ? "scorecard" : "provider").set("commentaryStatus","done").set("commentary",line).unset("retryAt");
+                    var done = new Update().set("commentarySource",source).set("commentaryStatus","done").set("commentary",line).unset("retryAt");
                     if (db.updateFirst(job,done,Ball.class).getModifiedCount()==1)
                         queue.publish(new BallQueue.Line("commentary",b.matchId(),b.gameId(),b.seq(),line));
                     return;

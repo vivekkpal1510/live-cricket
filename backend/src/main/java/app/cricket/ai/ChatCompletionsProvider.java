@@ -32,6 +32,9 @@ public class ChatCompletionsProvider implements Provider {
     @Value("${LLM_SAVE_QUOTA:false}")
     private boolean saveQuota;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ProviderBudget budget;
+
     @Override public boolean savingQuota() { return saveQuota; }
 
     @Override public long cooldownSeconds() {
@@ -109,6 +112,22 @@ public class ChatCompletionsProvider implements Provider {
         } catch (IOException invalid) { throw new Unavailable(); }
     }
 
+    public List<String> commentaryBatch() {
+        try {
+            var result=complete("""
+                BATCH. Edit a cricket broadcast. Select one natural line per outcome group,
+                mixing sentence structures across the groups. Copy each selected option
+                verbatim including placeholders. Return only JSON with a single property
+                "lines" containing nine strings in input order.
+                """,json.writeValueAsString(CommentaryBank.options()),true);
+            var lines=result.path("lines");
+            if (result.size()!=1 || !lines.isArray()) throw new Unavailable();
+            var selected=new java.util.ArrayList<String>();
+            lines.forEach(line -> selected.add(line.textValue()));
+            return CommentaryBank.validate(selected);
+        } catch (IOException invalid) { throw new Unavailable(); }
+    }
+
     public String commentary(long seq, List<String> lines) {
         try {
             var input = json.writeValueAsString(Map.of("ballSeq",seq,"lines",lines));
@@ -157,11 +176,12 @@ public class ChatCompletionsProvider implements Provider {
             for (int attempt=0;attempt<2;attempt++) {
                 long remaining = cooldownSeconds();
                 if (remaining>0) throw new QuotaExceeded(remaining);
+                if (saveQuota) budget.reserve(instructions.startsWith("SUMMARY."));
                 HttpResponse<String> response;
                 try {
                     response = client.send(request, HttpResponse.BodyHandlers.ofString());
                 } catch (IOException transportFailure) {
-                    if (ask || attempt == 1) throw new Unavailable();
+                    if (saveQuota || ask || attempt == 1) throw new Unavailable();
                     Thread.sleep(150);
                     continue;
                 }
@@ -170,7 +190,7 @@ public class ChatCompletionsProvider implements Provider {
                     successful();
                     return parse(response.body());
                 }
-                if (ask || attempt == 1 || response.statusCode()<500)
+                if (saveQuota || ask || attempt == 1 || response.statusCode()<500)
                     throw new Unavailable();
                 Thread.sleep(150);
             }
