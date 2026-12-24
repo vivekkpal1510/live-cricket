@@ -4,7 +4,12 @@ import app.cricket.ai.Provider;
 import app.cricket.realtime.ChatQueue;
 import jakarta.annotation.PostConstruct;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Sort;
@@ -17,6 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 class ChatService {
     static final class Blocked extends RuntimeException {}
+    private static final Duration MODERATION_CACHE_TTL = Duration.ofHours(24);
     private final MongoTemplate db;
     private final ChatQueue queue;
     private final Clock clock;
@@ -37,15 +43,47 @@ class ChatService {
         if (hubOnly) return;
         db.indexOps(ChatMessage.class).createIndex(new Index().on("matchId", Sort.Direction.ASC)
             .on("createdAt",Sort.Direction.ASC).on("_id",Sort.Direction.ASC));
+        db.indexOps(ModerationDecision.class).createIndex(
+            new Index().on("expiresAt", Sort.Direction.ASC).expire(0));
     }
 
     ChatMessage post(String userId, String text) throws InterruptedException {
-        var decision = provider.moderate(text);
+        var decision = moderate(text);
         if (decision == Provider.Decision.BLOCK) throw new Blocked();
         if (decision != Provider.Decision.ALLOW) throw new Provider.Unavailable();
         var user = db.findById(userId, org.bson.Document.class,"users");
         if (user == null) throw new IllegalStateException("Missing account");
         return append(userId,user.getString("name"),text);
+    }
+
+    private Provider.Decision moderate(String text) {
+        if (ModerationRules.definitelyBlocked(text)) return Provider.Decision.BLOCK;
+
+        Instant now = Instant.ofEpochMilli(clock.millis());
+        String id = digest(ModerationRules.normalize(text));
+        var cached = db.findById(id, ModerationDecision.class);
+        if (cached != null && cached.active(now)) {
+            return "BLOCK".equals(cached.decision()) ? Provider.Decision.BLOCK : Provider.Decision.ALLOW;
+        }
+
+        var decision = provider.moderate(text);
+        if (decision == Provider.Decision.ALLOW || decision == Provider.Decision.BLOCK) {
+            db.save(new ModerationDecision(id, decision.name(), now, now.plus(MODERATION_CACHE_TTL)));
+        }
+        return decision;
+    }
+
+    private static String digest(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is required", impossible);
+        }
+    }
+
+    long moderationRetrySeconds() {
+        return provider.cooldownSeconds();
     }
 
     // Serialize approved writes and notifications independently of match deliveries.

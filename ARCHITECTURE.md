@@ -80,9 +80,11 @@ Nginx serves the browser and proxies requests. Spring validates bearer tokens an
 | Commentary | In quota mode, select one approved phrase for each of nine outcomes in one batch. | Validate all nine selections, insert player names and reuse the batch for 24 hours. Keep the last valid batch or use scorecard text if refresh fails. |
 | Ask | Interpret open-ended questions using public scoring facts and return evidence keys. | Compute common statistics and win estimates locally. Validate evidence keys and supply factual values. Eligible analysis questions can fall back to live facts. |
 | Innings recap | Choose wording for three computed highlights. | Validate each choice. On quota exhaustion, persist the verified scorecard wording. |
-| Chat | Return an explicit allow or block decision. | Rate-limit submissions and withhold messages when approval is unavailable. |
+| Chat | Return an explicit allow or block decision. | Apply high-confidence local blocks first, reuse a 24-hour MongoDB decision cache, rate-limit submissions and withhold messages when approval is unavailable. |
 
 [ProviderBudget](backend/src/main/java/app/cricket/ai/ProviderBudget.java) persists reservations before outbound attempts, including failures. The additional Ask limiter and provider cooldown are in memory. The [README](README.md#ai-and-quota-limits) lists the settings. These controls cover this installation. Other applications sharing a provider project can consume its allowance.
+
+Chat moderation has a separate `moderationDecisions` collection with a TTL index. The key is a SHA-256 digest of normalized text, so repeated whitespace and case do not consume another model request. The cache lasts 24 hours and stores both allow and block decisions. High-confidence threats and attempts to override moderation instructions are blocked locally before a provider call. Ambiguous text still requires the provider, and provider failures remain fail-closed. A 429 response includes `Retry-After` when the provider supplies a usable cooldown.
 
 ## Trade-offs and failure modes
 

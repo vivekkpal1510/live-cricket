@@ -38,7 +38,12 @@ class ChatController {
             return ResponseEntity.status(503).header("Retry-After",Long.toString(limit.seconds))
                 .body(error("MODERATION_UNAVAILABLE","AI quota reached. Message not sent. Retry in "+limit.seconds+" seconds."));
         } catch (Provider.Unavailable unavailable) {
-            return ResponseEntity.status(503).body(error("MODERATION_UNAVAILABLE","Moderation is unavailable. Try again later."));
+            long retryAfter = chat.moderationRetrySeconds();
+            var response = ResponseEntity.status(503);
+            if (retryAfter > 0) response.header("Retry-After",Long.toString(retryAfter));
+            return response.body(error("MODERATION_UNAVAILABLE",retryAfter > 0
+                ? "AI moderation is paused. Retry in "+retryAfter+" seconds."
+                : "Moderation is unavailable. Try again later."));
         }
     }
 
