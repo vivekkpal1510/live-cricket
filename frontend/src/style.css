@@ -88,3 +88,7 @@ summary { overflow-wrap:anywhere }
 .breakdown { padding:.8rem; border-radius:.65rem; background:#e4efe3 }
 .bars span { color:#142441; font-weight:700 }
 .bars i { display:block; background:#18663a; border-radius:3px 3px 0 0; margin:.3rem 0 }
+.suggestions { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.4rem }
+.suggestions button { padding:.5rem .75rem; border-radius:1.5rem; font-size:.84rem; color:var(--grass); background:var(--soft) }
+.ask label { font-weight:600 }
+.ask [role=status] { background:var(--soft); color:var(--ink); border-radius:.25rem .6rem .6rem .25rem; margin:.4rem 0 0 }

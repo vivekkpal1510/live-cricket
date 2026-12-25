@@ -20,7 +20,7 @@ async function open(width,height) {
   await page.goto(base)
   await page.locator('.connection.Live').waitFor()
   await page.locator('.current h2').waitFor()
-  await page.locator('.field g[transform]').waitFor()
+  await page.locator('.field .match-ball[transform]').waitFor()
   assert.equal(await page.locator('.delivery').count(),0)
   assert.equal(await page.locator('.over .badge:not(.extra),.over .empty').count(),6)
   return page

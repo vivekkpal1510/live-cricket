@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 // Model composes the call from a player clause and an outcome clause.
 // Only complete sentences from the correct outcome's grammar can be published.
 final class CommentaryBank {
-    record Batch(String id, long nextAttempt, List<String> lines) {}
+    record Batch(String id, long nextAttempt, List<String> lines, Integer failures) {}
     static List<List<String>> options() {
         return Arrays.stream(Outcome.values()).map(outcome -> {
             var phrases = switch (outcome) {

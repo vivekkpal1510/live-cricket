@@ -67,13 +67,14 @@ Check [your project's limits](https://aistudio.google.com/rate-limit) before cho
 |---|---:|---|
 | LLM_RPM | 4 | All provider attempts in a rolling minute |
 | LLM_DAILY_LIMIT | 20 | All attempts in 24 hours, including failures |
+| MODERATION_DAILY_RESERVE | 5 | Part of the shared limit protected for uncached chat messages |
 | SUMMARY_DAILY_LIMIT | 4 | Subset available for innings highlights |
 | ASK_RPM / ASK_DAILY_LIMIT | 2 / 12 | Further limits for external questions per running backend |
 
-- **Commentary.** At 2.5 seconds per delivery, continuous generation would need about 34,560 requests a day. In quota mode one request per rolling day selects a set of nine outcome-specific lines. The server checks every selection against its allowed phrases, then inserts actual player names. This is reusable model-selected wording. It does not generate a unique model response per ball. A failed refresh keeps the previous valid set or uses the scorecard. MongoDB records the source on each delivery.
+- **Commentary.** In quota mode Gemini selects nine outcome-specific lines in one batch. The server validates each choice and inserts player names, adding the score and overs on wickets, fours and sixes. This reuses model-selected wording across deliveries. After success the next refresh is due in 24 hours. A failure keeps the last valid set or scorecard text. Retries wait at least one minute and then five minutes. A third failure pauses refreshes for 24 hours. Provider cooldowns and shared budgets can extend these waits.
 - **Ask.** Common statistics and the 2,000-simulation win estimate run locally. Open-ended questions send a compact match snapshot. The server validates evidence keys, supplies numbers and can return live facts when analysis is unavailable.
 - **Moderation.** Chat posts require an explicit allow decision. An outage or exhausted budget can temporarily prevent posting. Messages are never sent unmoderated.
-- **Moderation resilience.** High-confidence threats and moderation prompt-injection attempts are rejected locally. Normalized text decisions are cached in MongoDB for 24 hours, which avoids repeated Gemini calls for the same message. Unknown text still requires an explicit provider decision, and provider outages remain fail-closed.
+- **Moderation resilience.** Local checks reject clear threats and attempts to override moderation. Only explicit `ALLOW` or `BLOCK` decisions with valid timestamps are reusable for up to 24 hours. Invalid or expired entries require a fresh decision. With default limits, Ask, summaries and commentary together can use up to 15 of 20 daily attempts and three of four per minute. Chat can use any remaining capacity. A positive reserve protects one slot per minute when RPM exceeds one. Set the reserve to zero to share all slots. If the reserve reaches the daily limit, only moderation can call the provider.
 - **Highlights.** The server computes three facts and validates the selected wording. Quota exhaustion uses verified scorecard lines. Summaries are saved per innings and replayed to reconnecting fans.
 - **Persistence.** Shared usage and commentary refresh state survive backend restarts in MongoDB. Provider HTTP 429 pauses requests across features. Keep quota mode enabled on a free plan. Disabling it requests a model selection for every ball and bypasses these application budgets.
 

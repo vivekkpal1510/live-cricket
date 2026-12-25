@@ -8,6 +8,7 @@ import app.cricket.realtime.BallQueue;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.*;
@@ -31,7 +32,10 @@ class Commentary {
     private final AtomicLong requests = new AtomicLong();
     private final AtomicLong failures = new AtomicLong();
 
-    Commentary(MongoTemplate db, Provider provider, BallQueue queue) {
+    private final Clock clock;
+
+    Commentary(MongoTemplate db, Provider provider, BallQueue queue, Clock clock) {
+        this.clock = clock;
         this.db = db;
         this.provider = provider;
         this.queue = queue;
@@ -40,24 +44,35 @@ class Commentary {
     private volatile List<String> bank;
     private long nextRefresh;
 
-    // Reserve the refresh before calling the model, including across container restarts.
-    private void refresh() {
-        long now=System.currentTimeMillis();
+    private void schedule(long next, int failed) {
+        db.save(new CommentaryBank.Batch("v1",next,bank==null ? List.of() : bank,failed),"commentaryBank");
+        nextRefresh=next;
+    }
+
+    void refresh() {
+        long now=clock.millis();
         if (now<nextRefresh) return;
         try {
             var cached=db.findById("v1",CommentaryBank.Batch.class,"commentaryBank");
+            int failed=0;
             if (cached!=null) {
                 if (!cached.lines().isEmpty()) bank=CommentaryBank.validate(cached.lines());
-                nextRefresh=cached.nextAttempt();
+                // An empty legacy entry may have been locked for a day by a failed request.
+                nextRefresh=cached.failures()==null && bank==null ? 0 : cached.nextAttempt();
+                if (cached.failures()!=null) failed=cached.failures();
                 if (now<nextRefresh) return;
             }
             if (provider.cooldownSeconds()>0) return;
-            long next=now+86_400_000L;
-            db.save(new CommentaryBank.Batch("v1",next,bank==null ? List.of() : bank),"commentaryBank");
-            nextRefresh=next;
-            var lines=provider.commentaryBatch();
-            db.save(new CommentaryBank.Batch("v1",next,lines),"commentaryBank");
-            bank=lines;
+            // Persist the retry deadline before the request so restarting cannot reset the limit.
+            long delay=failed==0 ? 60_000L : failed==1 ? 300_000L : 86_400_000L;
+            schedule(now+delay, (failed+1)%3);
+            try {
+                bank=CommentaryBank.validate(provider.commentaryBatch());
+            } catch (Provider.QuotaExceeded quota) {
+                schedule(Math.max(nextRefresh,clock.millis()+quota.seconds*1000L), (failed+1)%3);
+                return;
+            }
+            schedule(clock.millis()+86_400_000L,0);
             log.info("Validated commentary batch ready");
         } catch (RuntimeException failure) {
             log.warn("Commentary refresh unavailable, retaining last validated batch or scorecard");
@@ -102,6 +117,8 @@ class Commentary {
                     try {
                         line = !local ? provider.commentary(b.seq(),lines(b)) :
                             batch==null ? lines(b).getFirst() : CommentaryBank.render(b,batch);
+                        if (local && (b.isWicket() || b.runs()>=4))
+                            line+=" Score "+b.totalRuns()+"/"+b.totalWickets()+" after "+b.overs()+" overs.";
                     } catch (Provider.Unavailable unavailable) {
                         failures.incrementAndGet();
                         long delay = Math.max(provider.cooldownSeconds(), 1L << Math.min(6,row.getInteger("attempts",0)));

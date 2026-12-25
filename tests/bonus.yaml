@@ -6,6 +6,7 @@ services:
       LLM_SAVE_QUOTA: "true"
       LLM_RPM: "20"
       LLM_DAILY_LIMIT: "20"
+      MODERATION_DAILY_RESERVE: "5"
       SUMMARY_DAILY_LIMIT: "4"
       ASK_RPM: "1"
       ASK_DAILY_LIMIT: "1"

@@ -22,3 +22,15 @@ test('requires sign-in and shows verified answers or a retryable error',async()=
   await screen.findByText('Try later')
   expect(screen.queryByText('Goa are 10/2.')).toBeNull()
 })
+
+test('suggestions populate an editable draft without sending a request',()=>{
+  const request=vi.fn()
+  vi.stubGlobal('fetch',request)
+  render(<Ask live session={session} signIn={vi.fn()}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Who is likely to win?'}))
+  const input=screen.getByLabelText('Your question') as HTMLInputElement
+  expect(input.value).toBe('Who is likely to win?')
+  fireEvent.change(input,{target:{value:'Who is winning?'}})
+  expect(input.value).toBe('Who is winning?')
+  expect(request).not.toHaveBeenCalled()
+})

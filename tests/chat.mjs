@@ -47,7 +47,11 @@ if (process.argv[2]==='restart') {
   assert.equal(prior.length,10)
   assert.equal(prior.at(-2).text,"While disconnected")
   await send(fan,'no provider',503)
+  await send(fan,'invalid cache',503)
+  await send(fan,'abusive',422)
   assert.deepEqual(await history(),prior)
+  await send(fan,'RETRY',200)
+  assert.equal((await history()).length,11)
   console.log('History persisted. Unconfigured provider rejected submission.')
   process.exit(0)
 }

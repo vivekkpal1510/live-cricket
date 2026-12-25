@@ -9,7 +9,7 @@ export function outcome(b:Ball) {
 
 export function Badge({ball:b}:{ball:Ball}) {
   const mark=b.isWicket?'W':!b.isLegal?b.extraType==='wide'?'Wd':'Nb':b.runs
-  return <span className={'badge '+(b.isWicket?'out':!b.isLegal?'extra':'')} role="img" aria-label={outcome(b)}>{mark}</span>
+  return <span className={'badge '+(b.isWicket?'out':!b.isLegal?'extra':b.runs===6?'six':b.runs===4?'four':b.runs===0?'dot':'')} role="img" aria-label={outcome(b)}>{mark}</span>
 }
 
 export function DeliveryLog({game,balls}:{game:number;balls:Ball[]}) {

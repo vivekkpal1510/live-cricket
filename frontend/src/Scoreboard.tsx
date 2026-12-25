@@ -1,3 +1,4 @@
+import {Crest,Icon} from './MatchArt'
 import {Voice} from './Voice'
 import {History,Admin} from './Reports'
 import {Insights} from './Insights'
@@ -18,16 +19,25 @@ export function Scoreboard({page,setPage,...viewer}:Props) {
   const [announce,setAnnounce]=useState(true)
   const [back,remember]=useState('Live')
   const history=page==='History'
+  const first=m?.innings===2?m.bowlingTeam:m?.battingTeam??'Goa'
+  const second=m?.innings===2?m.battingTeam:m?.bowlingTeam??'Delhi'
   const newest=balls[0]?.gameId===m?.gameId && balls[0]?.innings===m?.innings?balls[0]:undefined
   const over=newest?balls.filter(b=>b.gameId===newest.gameId && b.innings===newest.innings &&
     b.over===newest.over).reverse():[]
   const empty=6-over.filter(b=>b.isLegal).length
+  const overRuns=over.reduce((sum,b)=>sum+b.runs+b.extras,0)
   const live=connection==='Live'
   return <>
-    <nav id="views" tabIndex={-1} aria-label="Match views">
-      {['Live','Predict','Ranks','Chat','Ask'].map(label=>
-        <button key={label} aria-pressed={page===label} onClick={()=>{setPage(label);window.scrollTo(0,0)}}>{label}</button>)}
-    </nav>
+    <div className="match-heading">
+      <h1><Crest team={first}/>{first} <span>vs</span> {second}<Crest team={second}/></h1>
+      <span role="status" className={'connection '+connection}>{connection}</span>
+      <div className="reports">
+        {(['Scorecard','Trends','Admin'] as const).map(label=>label==='Admin'&&!admin?null:
+          <button key={label} aria-pressed={page===label} onClick={()=>setPage(label)}>
+            <Icon name={label}/>{label}
+          </button>)}
+      </div>
+    </div>
     <div className={'match-layout '+(page==='Live'?'home':'inside')}>
       <section className="score" aria-label="Scoreboard">
         <button className="score-toggle" aria-expanded={history} aria-controls="ball-history"
@@ -36,20 +46,20 @@ export function Scoreboard({page,setPage,...viewer}:Props) {
             setPage(history?(back==='Admin'&&!admin?'Live':back):'History')
             window.scrollTo(0,0)
           }}>
-          <span className="teams">{m?.battingTeam??'Goa'} vs {m?.bowlingTeam??'Delhi'}</span>
-          <span role="status" className={'connection '+connection}>{connection}</span>
+          <span className="teams">{m?.battingTeam??'Goa'} batting <small>Innings {m?.innings??1}</small></span>
+          <span className="toggle-label"><Icon name="History"/>{history?'Close history':'Ball history'}</span>
           <span className="scoreline">
             <strong aria-live={announce?'polite':'off'} aria-atomic="true">
               <span className="sr">{m?.battingTeam} </span>{m?.runs??0}<span aria-hidden="true">/</span>
               <span className="sr"> runs for </span>{m?.wickets??0}<span className="sr"> wickets</span>
             </strong>
-            <span>{m?.overs??'0.0'} overs<br/>{m?.runRate.toFixed(2)??'0.00'} run rate</span>
+            <span className="stat">{m?.overs??'0.0'}<small>Overs</small></span>
+            <span className="stat">{m?.runRate.toFixed(2)??'0.00'}<small>Run rate</small></span>
           </span>
-          <span className="game">Innings {m?.innings??1}{m?.target!=null?' · Need '+Math.max(0,m.target-m.runs)+' to win · Target '+m.target:''}</span>
-          <span className="toggle-label">{history?'Close history':'Ball history'} <svg width="13" height="9" viewBox="0 0 13 9" aria-hidden="true"><path d="M1 1.5 6.5 7 12 1.5" fill="none" stroke="currentColor" strokeWidth="2"/></svg></span>
+          {m?.target!=null && <span className="game">Need {Math.max(0,m.target-m.runs)} from {120-m.legalBalls} balls · Target {m.target}</span>}
         </button>
       </section>
-      {page==='Live' && <Field ball={newest}/>}
+      {page==='Live' && <Field ball={newest} batting={m?.battingTeam}/>}
       <div className="content">
         <div id="ball-history" hidden={!history}>
           {history && m && <DeliveryLog key={m.gameId} game={m.gameId} balls={balls}/>}
@@ -70,11 +80,15 @@ export function Scoreboard({page,setPage,...viewer}:Props) {
           failed={rankingError} userId={viewer.session?.user.id} />}
         <section hidden={page!=='Live'} className="feed" aria-label="Current delivery">
           <div className="current">
+            {newest && <Badge ball={newest}/>}
+            <div>
             {newest ? <>
               <h2>{outcome(newest)}{newest.isWicket?' · ':' to '}{newest.striker}</h2>
               <p>{newest.bowler} to {newest.striker}, ball {newest.over}.{newest.ball}</p>
             </> : <h2>{m?'Waiting for the first delivery…':'Loading the match…'}</h2>}
+            </div>
           </div>
+          <div className="over-title">This over <span>{overRuns} {overRuns===1?'run':'runs'}</span></div>
           <div className="over" aria-label="This over" role="group"
             style={{gridTemplateColumns:'repeat('+Math.min(8,over.length+empty)+',1fr)'}}>
             {over.map(b=><Badge key={b.seq} ball={b}/>)}

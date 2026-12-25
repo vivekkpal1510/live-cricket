@@ -60,8 +60,9 @@ Three identifiers serve different purposes. The match ID stays `demo`. The game 
 | `predictions` | Unique over key plus user ID | Selected run range, submission time, status and points. A fan can make one pick per over. |
 | `chat` | Message ID, match ID and user ID | Approved text, display name and creation time. The room spans games on the same match. |
 | `inningsSummaries` | ID built from match, game and innings | Final sequence, team, retry state, three highlights and their source. |
-| `commentaryBank` | Versioned document `v1` | Validated lines for nine outcomes and the earliest refresh time. |
-| `providerUsage` | Shared document `shared` | Attempt timestamps and summary flags for rolling provider budgets. |
+| `commentaryBank` | Versioned document `v1` | Last valid batch, retry count and earliest refresh time. A failed refresh can retry twice before a 24-hour pause, even across restarts. |
+| `providerUsage` | Shared document `shared` | Attempt timestamps and summary and moderation flags. Older entries without a moderation flag count toward the non-chat limit until they expire. |
+| `moderationDecisions` | Normalized message digest | Explicit decisions with check and expiry timestamps. A TTL index removes expired records. |
 | `hubEvents` | Relay event ID, 24-hour expiry index | Short-term recovery log for balls, commentary, summaries and chat. Its cursor is separate from the browser's ball sequence. |
 | `socketMetrics` | One document per hub, `Primary` or `Relay` | Latest aggregate sample, refreshed every five seconds for the admin dashboard. |
 
@@ -84,7 +85,7 @@ Nginx serves the browser and proxies requests. Spring validates bearer tokens an
 
 [ProviderBudget](backend/src/main/java/app/cricket/ai/ProviderBudget.java) persists reservations before outbound attempts, including failures. The additional Ask limiter and provider cooldown are in memory. The [README](README.md#ai-and-quota-limits) lists the settings. These controls cover this installation. Other applications sharing a provider project can consume its allowance.
 
-Chat moderation has a separate `moderationDecisions` collection with a TTL index. The key is a SHA-256 digest of normalized text, so repeated whitespace and case do not consume another model request. The cache lasts 24 hours and stores both allow and block decisions. High-confidence threats and attempts to override moderation instructions are blocked locally before a provider call. Ambiguous text still requires the provider, and provider failures remain fail-closed. A 429 response includes `Retry-After` when the provider supplies a usable cooldown.
+Chat checks a SHA-256 digest of normalized text after applying rate limits and local blocks. Unknown decisions and invalid timestamps require fresh moderation. If that fails, the API withholds the message and returns HTTP 503. The shared quota reserves five daily attempts and one per minute for chat by default. A provider-wide cooldown can still prevent new decisions.
 
 ## Trade-offs and failure modes
 

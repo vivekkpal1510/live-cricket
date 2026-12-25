@@ -1,3 +1,4 @@
+import {Icon} from './MatchArt'
 import {useEffect, useRef, useState} from 'react'
 import type {Ball} from './live'
 
@@ -48,7 +49,7 @@ export function Voice({ball,active}:{ball?:Ball;active:boolean}) {
     if (enabled.current) {enabled.current='';window.speechSynthesis.cancel()}
   },[])
   return <div className="voice">
-    <label>Voice commentary
+    <label><span><Icon name="Sound"/>Voice commentary</span>
       <select disabled={!supported} value={lang} onChange={e=>{
         const next=e.target.value
         enabled.current=next

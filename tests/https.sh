@@ -28,6 +28,6 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
 export NODE_EXTRA_CA_CERTS="$TLS_DIR/fullchain.pem"
 docker compose up --build -d --wait --wait-timeout 180
 curl --cacert "$NODE_EXTRA_CA_CERTS" --retry 5 --retry-connrefused -fsS "$BASE_URL/api/health"
-node tests/realtime.mjs --clients 50 --balls 100 --chat --commentary --output "${TEST_REPORT:-$report}"
+node tests/realtime.mjs --clients "${TEST_CLIENTS:-50}" --balls 100 --chat --commentary --output "${TEST_REPORT:-$report}"
 node tests/replay.mjs
 node tests/origin.mjs

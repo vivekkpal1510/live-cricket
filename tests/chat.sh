@@ -23,6 +23,8 @@ docker compose exec -T mongo mongosh cricket_test --quiet --eval '
   assert(db.chat.getIndexes().some(i=>i.key.matchId && i.key.createdAt && i.key._id))
   assert(db.moderationDecisions.countDocuments({}) >= 4)
   assert(db.moderationDecisions.getIndexes().some(i=>i.key.expiresAt && i.expireAfterSeconds===0))
+  // SHA-256 of "invalid cache". With no provider after restart this must fail closed.
+  db.moderationDecisions.insertOne({_id:"68a5350d2292785e0023cb53640f3e65a99b92969be4dd713233748df7ceab1e",decision:"UNKNOWN",checkedAt:new Date(),expiresAt:new Date(Date.now()+600000)})
 '
 node tests/replay.mjs --chat
 docker compose down

@@ -1,76 +1,172 @@
-:root { --ink:#14213e; --grass:#18663a; --paper:#eaf1e6; --muted:#465b51; --border:#ccdbcb }
+:root {
+  --ink:#112736; --grass:#00694d; --muted:#536771; --paper:#f3f6f6;
+  --border:#dce5e5; --soft:#e6f6ef; --radius:1.25rem;
+  --pad:clamp(1.15rem,2.4vw,2rem);
+  --shadow:0 3px 10px #122f3910,0 1px 2px #122f3906;
+}
 * { box-sizing:border-box }
-body { color:var(--ink); background:var(--paper); font:1rem/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif }
-main { max-width:36rem; padding:0 clamp(1rem,5vw,1.5rem) calc(5rem + env(safe-area-inset-bottom)); margin:auto }
-html { scroll-padding-block:12rem 6rem }
-button { font:inherit; font-weight:700; border:0; cursor:pointer; border-radius:2rem; padding:.7rem 1rem; background:var(--ink); color:white }
-:focus-visible { outline:3px solid #1b6b99; outline-offset:2px }
+body { color:var(--ink); background:var(--paper); font:1rem/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif }
+main { max-width:76rem; padding:0 2rem 2rem; margin:auto }
+button, select, input, textarea { font:inherit }
+button { font-weight:600; border:0; cursor:pointer; border-radius:.7rem; padding:.72rem 1rem; background:var(--grass); color:white }
+button:not(:disabled):hover { filter:brightness(.93) }
+:focus-visible { outline:3px solid #1666a8; outline-offset:2px }
 a { color:var(--grass) }
 p { margin:0; color:var(--muted) }
-header { display:flex; gap:clamp(.5rem,3vw,1.25rem); flex-wrap:wrap; align-items:center; min-height:3.4rem; border-bottom:1px solid var(--border) }
-header>button,header summary,footer button { padding:.55rem 0; font-size:.84rem; color:var(--muted); background:none; font-weight:600 }
-header>button[aria-pressed=true],header>button:hover,header summary:hover { color:var(--grass); text-decoration:underline; text-underline-offset:.3rem }
-header .brand { display:flex; align-items:center; gap:.45rem; margin-right:auto; color:var(--ink); font-weight:700; font-size:1.1rem }
-header .brand span { display:none }
-header details:not([open]) { max-width:30% }
-header summary { list-style:none }
+header,.brand,nav,nav button,header summary,.match-heading,h1,.reports,.reports button,
+.connection,.teams,.toggle-label,.scoreline,.current,.over-title,.voice label span,footer { display:flex; align-items:center }
+header { min-height:4.8rem; background:white; box-shadow:0 0 0 100vmax white; clip-path:inset(0 -100vmax);
+  border-bottom:1px solid var(--border); gap:1rem; justify-content:space-between; flex-wrap:wrap }
+header button,.reports button,footer button { background:none; color:var(--muted) }
+.brand { gap:.55rem; padding:.6rem 0; color:var(--ink); font-size:1.32rem; letter-spacing:-.04em; font-weight:700 }
+.brand b,.brand svg { color:var(--grass) }
+nav { gap:.24rem }
+nav button,header summary,.reports button { gap:.45rem; font-size:.92rem; padding:.65rem .95rem; font-weight:600 }
+nav button:hover,.reports button:hover,header summary:hover { background:#f1f6f5 }
+nav button[aria-pressed=true],.reports button[aria-pressed=true] { color:var(--grass); background:var(--soft); font-weight:700 }
+header summary,.reports { border:1px solid var(--border); background:white; border-radius:.8rem; color:var(--ink) }
+header summary { list-style:none; justify-content:center }
 header summary::-webkit-details-marker { display:none }
-header details[open] { padding:.5rem 1rem; background:white; border-radius:1rem; margin-bottom:1rem }
-.score { background:var(--paper); padding:.85rem 0 .3rem; position:sticky; top:0; z-index:2 }
-.score-toggle { display:grid; grid-template-columns:1fr auto; align-items:center; gap:.25rem .5rem; text-align:left; width:100%; background:none; padding:0; color:inherit; border-radius:.4rem; font-weight:600 }
-.teams { font-size:clamp(1.05rem,5vw,1.5rem); font-weight:700; letter-spacing:-.035em }
-.connection,.toggle-label { display:flex; align-items:center; gap:.3rem; justify-content:end; font-size:.83rem; color:var(--muted) }
-.connection::before { content:''; background:currentColor; border-radius:50%; width:.45rem; height:.45rem }
-.connection.Live { color:#b3221b }
-.scoreline { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; font-variant-numeric:tabular-nums }
-.scoreline strong { position:relative; font-size:clamp(2.85rem,15vw,5rem); line-height:1.12; font-weight:700; letter-spacing:-.06em }
-.scoreline>span { text-align:right; line-height:1.23; font-size:clamp(.95rem,4.4vw,1.25rem); letter-spacing:-.03em }
-.game,.toggle-label { font-size:.78rem; color:var(--muted) }
-.toggle-label { color:var(--grass); font-weight:700 }
-.score-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
-.score-toggle:hover .toggle-label { text-decoration:underline }
-.field { width:min(100%,42svh); display:block; margin:.2rem auto }
-.current { background:white; border-radius:1.1rem; padding:.86rem 1rem; margin:.25rem 0 1rem }
-.current h2 { margin:0; font-size:1.24rem; letter-spacing:-.035em; line-height:1.2; font-weight:700 }
-.current p { color:var(--ink); font-weight:500; font-size:.98rem; margin-top:.1rem }
-.over { display:grid; gap:.55rem clamp(.45rem,2.6vw,1rem); margin-bottom:1.1rem }
-.badge,.empty { display:grid; place-items:center; width:100%; aspect-ratio:1; border-radius:50%; background:var(--ink); color:white; font-weight:700 }
-.empty { background:transparent; border:2px dashed #627e69 }
-.extra { background:#8b5309 }
-.out { background:#ae2923 }
-.voice { border-top:1px solid var(--border) }
-.voice select { padding:.34rem .6rem }
-.panel,.history { background:white; border-radius:1.1rem; margin-top:1rem; padding:1rem; min-width:0 }
-.panel h2 { margin:0 0 1rem }
+header summary span { white-space:nowrap; max-width:8rem; overflow:hidden; text-overflow:ellipsis }
+header details[open] { order:3; margin-bottom:1rem }
+header details[open] summary { width:fit-content; margin-left:auto }
+.match-heading { gap:1rem; margin:clamp(1.25rem,4vh,2.55rem) 0 1.4rem; flex-wrap:wrap }
+h1 { gap:.62rem; font-size:clamp(1.5rem,2.5vw,2rem); letter-spacing:-.05em; margin:0; line-height:1.2 }
+h1 span { color:var(--muted); font-size:.65em; letter-spacing:0; font-weight:500 }
+.connection { color:var(--muted); font-size:.76rem; font-weight:700; background:#e4ebec; gap:.4rem; padding:.26rem .65rem; border-radius:2rem }
+.connection::before,footer span::before { content:''; background:currentColor; border-radius:50%; width:.46rem; height:.46rem }
+.connection.Live { color:#b22738; background:#ffe6e8 }
+.connection.Live::before { background:#e53241 }
+.reports { margin-left:auto; gap:.1rem; padding:.2rem; box-shadow:0 1px 2px #1232 }
+.reports button { padding:.45rem .8rem; font-size:.86rem; border-radius:.6rem }
+.reports svg,.toggle-label svg { width:1.1rem; height:1.1rem }
+.match-layout { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); column-gap:1.5rem; align-items:start }
+.home { grid-template-columns:minmax(0,1.17fr) minmax(0,1fr); grid-template-rows:auto 1fr }
+.score,.feed,.panel,.history,.recap { background:white; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:var(--pad); min-width:0 }
+.score { position:sticky; top:1rem; z-index:2 }
+.home .score,.home .content { grid-column:2; position:static }
+.content { min-width:0 }
+.score-toggle { display:grid; grid-template-columns:1fr auto; align-items:center; gap:1rem .2rem; text-align:left; width:100%; background:none; padding:0; color:inherit; border-radius:.4rem }
+.teams { font-size:1.1rem; font-weight:700; gap:.65rem; letter-spacing:-.03em; flex-wrap:wrap }
+.teams small { font-size:.76rem; font-weight:600; padding:.24rem .55rem; border-radius:.45rem; background:var(--paper); color:var(--muted); letter-spacing:0 }
+.toggle-label { color:var(--grass); font-weight:600; gap:.35rem; font-size:.85rem }
+.score-toggle:hover .toggle-label { text-decoration:underline; text-underline-offset:.2rem }
+.scoreline { grid-column:1/-1; font-variant-numeric:tabular-nums; gap:clamp(.85rem,2vw,1.85rem) }
+.scoreline strong { position:relative; font-size:clamp(3.25rem,6vw,5rem); line-height:1.1; font-weight:700; letter-spacing:-.045em; margin-right:auto }
+.scoreline strong [aria-hidden] { margin-inline:.055em; font-weight:600 }
+.stat { display:grid; gap:.2rem; font-size:clamp(1.25rem,2.15vw,1.7rem); letter-spacing:-.04em; line-height:1.2; font-weight:700 }
+.stat:last-child { border-left:1px solid var(--border); padding-left:clamp(.85rem,2vw,1.85rem) }
+.stat small { font-size:.84rem; color:var(--muted); font-weight:500; letter-spacing:0 }
+.game { grid-column:1/-1; color:var(--grass); font-size:.88rem }
+.ground { grid-column:1; grid-row:1/3; overflow:hidden; isolation:isolate; position:relative; border-radius:var(--radius);
+  display:grid; place-items:center; width:100%; background:#133e39; box-shadow:var(--shadow) }
+.field { display:block; width:100%; overflow:visible }
+.ground::after { content:''; position:absolute; inset:0; pointer-events:none; background:
+  radial-gradient(ellipse at 0 0,#dcfff9a6,transparent 23%),radial-gradient(ellipse at 100% 0,#dcfff996,transparent 23%),
+  radial-gradient(ellipse at 0 100%,#c1f7ef70,transparent 20%),radial-gradient(ellipse at 100% 100%,#c1f7ef70,transparent 20%) }
+.feed,.content>div:not([hidden])+.insight { margin-top:1rem }
+.current { gap:1rem; padding:1rem; border-radius:1rem; background:#edf8f3 }
+.current h2 { margin:0; font-size:1.3rem; letter-spacing:-.04em; line-height:1.25; font-weight:700 }
+.current p { font-size:.93rem; margin-top:.15rem }
+.over-title { justify-content:space-between; font-weight:600; font-size:.96rem; margin:1.4rem 0 .75rem }
+.over-title span { color:var(--muted); font-size:.86rem; font-weight:550 }
+.over { display:grid; gap:.5rem; justify-items:center; padding-bottom:1.5rem }
+.badge,.empty { display:grid; place-items:center; width:min(100%,2.85rem); aspect-ratio:1; border-radius:50%; background:#164339; color:white; font-weight:700; font-variant-numeric:tabular-nums }
+.empty { background:transparent; border:1.5px dashed #94aba8 }
+.dot { background:#e6eeee; color:#3a5557 }
+.four { background:#067956 }
+.six { background:#5944b5 }
+.extra { background:#915509 }
+.out { background:#bf283d }
+.current .badge { width:3.25rem; flex:none; font-size:1.5rem }
+.current .dot { background:white }
+.voice { border-block:1px solid var(--border); padding:.9rem 0; color:var(--ink); font-weight:600 }
+.voice label span { gap:.55rem }
+.voice select { border:1px solid #b3c6c5; padding:.45rem .65rem; color:var(--ink) }
+.announcements { margin-top:.65rem; color:var(--muted); gap:.6rem; cursor:pointer }
+.announcements input { accent-color:var(--grass) }
+.panel h2,.history h2 { margin:0 0 1rem; letter-spacing:-.035em; font-size:1.35rem }
 .history ol { margin:0; padding:0; list-style:none }
 .history h3 { color:var(--grass); font-size:.9rem; margin:1rem 0 .2rem }
+.feed-title { padding:0 }
+.feed-title h2 { margin:0 }
 .delivery { display:flex; align-items:center; gap:.5rem; font-size:.9rem; border-bottom:1px solid var(--border); padding:.85rem 0 }
 .delivery small { display:block; color:var(--muted) }
 .delivery .badge { width:2rem; flex:none }
 .delivery strong { margin-left:auto }
 .slot { min-width:2rem; color:var(--muted) }
-nav { position:fixed; bottom:0; left:0; width:100%; z-index:4; display:flex; justify-content:center; padding:0 .45rem env(safe-area-inset-bottom); background:white; border-top:1px solid #dce7d9 }
-nav button { flex:1; max-width:9rem; background:none; color:var(--muted); padding:1.15rem 0; border-radius:0; font-size:clamp(.83rem,3.8vw,1rem); font-weight:600 }
-nav button[aria-pressed=true] { color:var(--grass); font-weight:700; box-shadow:inset 0 3px var(--grass) }
-nav button:hover { background:#f4f8f2 }
-nav button:focus-visible { outline-offset:-4px }
-footer { display:flex; align-items:center; justify-content:space-between; margin-top:1rem; color:var(--muted); font-size:.78rem }
-@media(min-width:560px) { header .brand span { display:inline } }
-@media(max-height:540px) { .score { position:static } html { scroll-padding-top:1rem } }
-@media(min-width:860px) {
-  main { max-width:68rem; padding-inline:2rem }
-  header { min-height:4.5rem; gap:2rem }
-  header>button,header summary { font-size:.95rem }
-  .match-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); column-gap:5%; align-items:start; margin-top:clamp(1rem,6vh,5rem) }
-  .home { grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) }
-  .home .score,.home .content { grid-column:2; position:static }
-  .home .field { grid-column:1; grid-row:1/3; width:100%; align-self:center }
-  .current { margin:1.35rem 0 }
-  .scoreline strong { font-size:clamp(4rem,7vw,5rem) }
-  .scoreline>span { font-size:1.35rem }
-  .content { min-width:0 }
-  .panel,.history { padding:1.45rem }
-  .home .score { padding-top:0 }
-  .messages { max-height:48vh }
-  footer { margin-top:2rem; border-top:1px solid var(--border); padding-top:.5rem }
+.recap { margin:1rem 0 0; padding:.5rem 1rem; box-shadow:none }
+.messages { max-height:48vh }
+footer { margin-top:1.5rem; border-top:1px solid var(--border); color:var(--muted); font-size:.8rem; gap:.8rem }
+footer span { display:flex; align-items:center; gap:.45rem }
+footer[data-connected=true] span::before { color:var(--grass) }
+footer button { color:var(--grass); padding:.85rem .3rem }
+@media(min-width:921px) {
+  .ground { align-self:stretch; max-height:44rem }
+  .field { position:absolute; width:min(100%,44rem); max-height:100% }
+  .inside .scoreline strong { font-size:clamp(3rem,5vw,4.5rem) }
+}
+@media(max-width:1000px) {
+  main { padding-inline:1.25rem }
+  nav button { padding:.65rem .6rem }
+  .match-layout { column-gap:1rem }
+}
+@media(max-width:920px) {
+  main { max-width:40rem; padding:0 1rem calc(5rem + env(safe-area-inset-bottom)) }
+  html { scroll-padding-block:11rem 6rem }
+  header { min-height:3.4rem; gap:.5rem }
+  .brand { font-size:1.12rem; gap:.35rem }
+  .brand svg { width:2.15rem }
+  header summary { padding:.45rem .7rem; font-size:.84rem }
+  header summary span { max-width:6rem }
+  /* Keep the fixed navigation outside the clipped header background. */
+  header { clip-path:none; box-shadow:none; background:none }
+  nav { position:fixed; bottom:0; left:0; width:100%; z-index:4; justify-content:center; padding:.3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); background:white; border-top:1px solid var(--border) }
+  nav button { flex:1; max-width:7rem; padding:.4rem 0; flex-direction:column; gap:.2rem; font-size:.78rem }
+  nav button:focus-visible { outline-offset:-3px }
+  .match-heading { margin:1rem 0 .75rem; gap:.65rem; justify-content:space-between }
+  h1 { font-size:1.3rem; gap:.32rem }
+  h1 svg { width:1.6rem; height:1.8rem }
+  .reports { background:none; border:0; box-shadow:none; padding:0; margin:0; gap:.5rem }
+  .reports button { background:white; padding:.38rem .6rem; font-size:.8rem; border:1px solid var(--border); gap:.3rem }
+  .match-layout { display:flex; flex-direction:column; gap:.75rem; align-items:stretch }
+  .score,.home .score { position:sticky; top:0; padding:.75rem 1rem }
+  .score-toggle { gap:.45rem .2rem }
+  .teams { font-size:.95rem; gap:.35rem }
+  .teams small,.toggle-label { font-size:.72rem }
+  .scoreline strong { font-size:clamp(2.45rem,12vw,4rem) }
+  .stat { font-size:1.25rem }
+  .stat small { font-size:.75rem }
+  .ground { height:clamp(14rem,38svh,23rem) }
+  .field { height:100%; width:100%; position:absolute }
+  .feed { margin:0; padding:.8rem }
+  .current { padding:.75rem; gap:.8rem }
+  .current .badge { width:2.6rem; font-size:1.15rem }
+  .current h2 { font-size:1.1rem }
+  .current p { font-size:.84rem }
+  .over-title { margin:.65rem 0 .45rem; font-size:.9rem }
+  .over { padding-bottom:1rem; gap:.35rem }
+  .badge,.empty { width:min(100%,2.35rem) }
+  .messages { max-height:clamp(10rem,33vh,24rem) }
+  footer { margin-top:1rem }
+}
+@media(max-width:480px) {
+  main { padding-inline:.8rem }
+  .match-heading { margin:.6rem 0; gap:.45rem }
+  .reports { width:100% }
+  .reports button { flex:1; justify-content:center }
+  .ground { height:min(84vw,34svh); min-height:13rem }
+}
+@media(max-width:360px) {
+  :root { --pad:.9rem }
+  .stat:last-child { padding-left:.5rem }
+  .stat { font-size:1.1rem }
+  .score,.home .score { padding:.75rem }
+  .scoreline { gap:.5rem }
+  .teams small { padding:.15rem .25rem }
+  .reports button { padding-inline:.3rem }
+}
+@media(max-height:550px) {
+  .score,.home .score { position:static }
+  html { scroll-padding-top:1rem }
 }

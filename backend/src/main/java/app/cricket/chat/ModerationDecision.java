@@ -6,6 +6,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document("moderationDecisions")
 record ModerationDecision(String id, String decision, Instant checkedAt, Instant expiresAt) {
     boolean active(Instant now) {
-        return expiresAt != null && expiresAt.isAfter(now);
+        return checkedAt != null && !checkedAt.isAfter(now) && expiresAt != null &&
+            expiresAt.isAfter(now) && !expiresAt.isAfter(checkedAt.plusSeconds(86400));
     }
 }

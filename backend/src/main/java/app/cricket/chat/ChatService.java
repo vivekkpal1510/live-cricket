@@ -63,7 +63,9 @@ class ChatService {
         String id = digest(ModerationRules.normalize(text));
         var cached = db.findById(id, ModerationDecision.class);
         if (cached != null && cached.active(now)) {
-            return "BLOCK".equals(cached.decision()) ? Provider.Decision.BLOCK : Provider.Decision.ALLOW;
+            if ("BLOCK".equals(cached.decision())) return Provider.Decision.BLOCK;
+            if ("ALLOW".equals(cached.decision())) return Provider.Decision.ALLOW;
+            // An unknown decision must go through fresh moderation.
         }
 
         var decision = provider.moderate(text);

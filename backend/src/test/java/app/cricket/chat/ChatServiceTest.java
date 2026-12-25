@@ -14,6 +14,27 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 class ChatServiceTest {
+    @Test void invalidOrExpiredApprovalRequiresFreshModeration() {
+        var db=mock(MongoTemplate.class);
+        var provider=mock(Provider.class);
+        var queue=mock(ChatQueue.class);
+        var now=Instant.EPOCH;
+        var service=new ChatService(db,queue,Clock.fixed(now,ZoneOffset.UTC),provider);
+        when(provider.moderate("message")).thenThrow(new Provider.Unavailable());
+        for(var entry:java.util.List.of(
+            new ModerationDecision("key",null,now,now.plusSeconds(30)),
+            new ModerationDecision("key","UNKNOWN",now,now.plusSeconds(30)),
+            new ModerationDecision("key","ALLOW",now.minusSeconds(1),now),
+            new ModerationDecision("key","ALLOW",now,now.plusSeconds(86401)),
+            new ModerationDecision("key","ALLOW",null,now.plusSeconds(30)))) {
+            when(db.findById(anyString(),eq(ModerationDecision.class))).thenReturn(entry);
+            assertThrows(Provider.Unavailable.class,()->service.post("fan","message"));
+        }
+        verify(provider,times(5)).moderate("message");
+        verify(db,never()).insert(any(ChatMessage.class));
+        verifyNoInteractions(queue);
+    }
+
     @Test void cachedDecisionAvoidsASecondProviderCall() throws Exception {
         var db = mock(MongoTemplate.class);
         var queue = mock(ChatQueue.class);
